@@ -6,8 +6,10 @@ import {createRoot} from 'react-dom/client';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import './style.css';
+import './planting-v3.css';
 import GardenReveal from './GardenReveal';
-import PlantingPreview, {gardenScenes,sceneAt,PlantingArea,chapters,GardenNotes} from './PlantingPreview';
+import PlantingPreview, {gardenScenes,sceneAt,chapters} from './PlantingPreview';
+import {PlantingArea,GardenNotes} from './PhotoLayer';
 import HeroBlur from './HeroBlur';
 let smoothScroll:Lenis|null=null;
 
@@ -33,7 +35,7 @@ const jump = (id:string) => {
  }
 };
 
-function Logo({leaf=false}:{leaf?:boolean}) {return <button className="logo" aria-label="Tuindirigent home" onClick={()=>jump('home')}><img src={image(leaf?'leaf-logo.png':'logo.png')} alt="Tuindirigent"/></button>}
+function Logo({leaf=false}:{leaf?:boolean}) {return <button className="logo" aria-label="Tuindirigent home" onClick={()=>jump('home')}><img src={image(leaf?'leaf-logo.png':'logo.png')} alt="Tuindirigent"/>{leaf&&<img className="discovery-mark" src={image('logo.png')} alt=""/>}</button>}
 const heroLoop=image('tuindirigent-homepage-loop-1080p');
 function HeroMedia(){
  const ref=useRef<HTMLVideoElement>(null)
@@ -101,8 +103,8 @@ function PlantCard({index,count,onChange}:{index:number,count:number,onChange:(d
 function App(){
  const [route,setRoute]=useState(0),[dialog,setDialog]=useState(false),[step,setStep]=useState(false);
  const [counts,setCounts]=useState(()=>plants.map(()=>0));
- const [gardenIndex,setGardenIndex]=useState(0);
- const gardenIndexRef=useRef(0);
+ const [gardenIndex,setGardenIndex]=useState(-1);
+ const gardenIndexRef=useRef(-1);
  const story=useRef<HTMLElement>(null),stage=useRef<HTMLDivElement>(null),mini=useRef<HTMLSpanElement>(null),gardenFrame=useRef<HTMLDivElement>(null);
 
 
@@ -115,7 +117,8 @@ function App(){
   const ready=window.setTimeout(()=>setHeaderReady(true),1050);
   return()=>clearTimeout(ready);
  },[]);
- const scene=gardenScenes[gardenIndex];
+ const photoIndex=Math.max(0,gardenIndex);
+ const scene=gardenScenes[photoIndex];
  const hero=useRef<HTMLElement>(null),garden=useRef<HTMLElement>(null),collection=useRef<HTMLElement>(null),rail=useRef<HTMLDivElement>(null),intro=useRef<HTMLElement>(null);
  const openDemo=()=>{setStep(false);setDialog(true)};
  useEffect(()=>{
@@ -211,10 +214,10 @@ function App(){
  header.current?.style.setProperty('--header-frame',String(reduce?Number(headerInset>=.5):headerInset));
  const mode=heroProgress<.012?'hero':p>=2.33&&exitGarden<.35?'garden':rootRect.bottom<vh?'collection':'intro';
  if(mode!==headerModeRef.current){headerModeRef.current=mode;setHeaderMode(mode);}
- const idx=sceneAt(p);
+ const idx=p<2.33?-1:sceneAt(p);
  if(idx!==gardenIndexRef.current){gardenIndexRef.current=idx;setGardenIndex(idx);}
  }
- if(collection.current&&rail.current&&updateCollection(collection.current,rail.current,reduce,swing,progress,changed)) scroll();
+ if(collection.current&&rail.current&&updateCollection(collection.current,rail.current,reduce,swing,progress,changed,header.current)) scroll();
  };
  const scroll=()=>{if(!frame)frame=requestAnimationFrame(update)};update();
  window.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',scroll);
@@ -226,7 +229,7 @@ function App(){
  return <>
  <div ref={shadow} className="fixed-paper-shadow" aria-hidden="true"/>
  <div className="site-grain" aria-hidden="true"/>
- <Header headerRef={header} expanded={headerReady&&(headerMode==='hero'||headerMode==='garden')} leaf explore={headerMode==='garden'&&gardenIndex!==0} onDemo={openDemo}/>
+ <Header headerRef={header} expanded={headerReady&&(headerMode==='hero'||headerMode==='garden')} leaf explore={headerMode==='garden'&&photoIndex!==0} onDemo={openDemo}/>
  <main>
  <section id="home" ref={hero} className="hero-wrap">
  <div className="scene hero-scene"><HeroMedia/><HeroBlur/>
@@ -239,13 +242,13 @@ function App(){
  <h2 className="intro-title intro-second"><span className="intro-line line-one">Meet our Planting Tool — a smarter way to</span><span className="intro-line line-two"><span className="before-window">design and bring</span> <span ref={mini} className="garden-mini" role="img" aria-label="Flower garden"/> <span className="after-window"><em>your garden</em> to life.</span></span></h2>
  </section>
  <section id="gardens" ref={garden} className="garden-wrap story-garden"><div ref={gardenFrame} className="scene garden-scene">
- {gardenScenes.map((g,i)=><img key={i} decoding="async" className={'scene-image garden-image garden-layer '+(i===gardenIndex?'active':'')} src={image(g.photo)} alt={i===gardenIndex?'Garden planting preview':''} aria-hidden={i!==gardenIndex}/>)}
- <GardenReveal index={gardenIndex}/>
- {(gardenIndex===1||gardenIndex===6)&&<PlantingArea measure={gardenIndex===6}/>}
+ {gardenScenes.map((g,i)=><img key={i} decoding="async" className={'scene-image garden-image garden-layer '+(i===photoIndex?'active':'')} src={image(g.photo)} alt={i===photoIndex?'Garden planting preview':''} aria-hidden={i!==photoIndex}/>)}
+ <GardenReveal index={photoIndex}/>
+ <PlantingArea index={gardenIndex}/>
  <div className="progressive-shade garden-tone" aria-hidden="true"/>
- <GardenNotes key={gardenIndex} index={gardenIndex}/>
+ {gardenIndex>=0&&<GardenNotes key={gardenIndex} index={gardenIndex}/>}
  <div className="tablet garden-controls"><img className="tablet-body" src={image('tablet.png')} alt="Tablet on a wooden tree stump"/><div className="tablet-screen">
- <PlantingPreview selected={gardenIndex}/>
+ <PlantingPreview selected={photoIndex} active={gardenIndex>=0}/>
  </div></div>
  {chapters.map((g,i)=><React.Fragment key={i}><h2 aria-hidden={i!==scene.chapter} className={'garden-title garden-caption garden-controls '+(i===scene.chapter?'active':'')}>{g.title[0]}<br/>{g.title[1]}</h2><p aria-hidden={i!==scene.chapter} className={'garden-description garden-caption garden-controls '+(i===scene.chapter?'active':'')}>{g.description[0]}<br/>{g.description[1]}</p></React.Fragment>)}
  </div></section>
@@ -258,7 +261,7 @@ function App(){
  {plants.map((_,i)=><PlantCard key={i} index={i} count={counts[i]} onChange={delta=>setCounts(c=>c.map((n,j)=>j===i?Math.max(0,n+delta):n))}/>)}
  </div></div>
  <p className="collection-description"><span className="intro-line line-one">Explore over 14,000 plants, discover their unique</span><span className="intro-line line-two">characteristics and find the perfect match for your garden.</span></p>
- <Curiosity find={()=>{setRoute(3);openDemo()}} explore={()=>jump('plants')}/>
+ <Curiosity find={()=>{setRoute(3);openDemo()}}/>
  </div></section>
  {dialog&&<div className="modal-backdrop" onClick={()=>setDialog(false)}><div className="dialog" role="dialog" aria-modal="true" aria-label="Planting tool preview" onClick={e=>e.stopPropagation()}><button autoFocus className="close" aria-label="Close" onClick={()=>setDialog(false)}>×</button>{step?<div className="demo-confirm"><h2>{routes[route].name}</h2><p>This is an interactive concept preview. Your selected route is ready to explore in the full planting tool.</p><button className="cta" onClick={()=>setStep(false)}>Back to routes</button></div>:<ToolInterface large selected={route} onSelect={setRoute} onContinue={()=>setStep(true)}/>}</div></div>}
  </main></>

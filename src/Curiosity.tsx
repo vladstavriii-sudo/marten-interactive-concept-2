@@ -11,7 +11,9 @@ const lines=[
  'spaces easier for @blue everyone.'
 ];
 
-export function Curiosity({find,explore}:{find:()=>void,explore:()=>void}){
+export function Curiosity({find}:{find:()=>void}){
+ const book=React.useRef<HTMLDialogElement>(null)
+ const explore=()=>book.current?.showModal()
  return <section className="curiosity" id="about">
   <div className="curiosity-face">
    <img className="peg" src="./assets/peg-small.png" alt=""/>
@@ -22,6 +24,32 @@ export function Curiosity({find,explore}:{find:()=>void,explore:()=>void}){
     <button onClick={explore}>Open Encyclopedia <span>⟶</span></button>
    </div>
   </div>
+  <div className="discovery" role="region" aria-labelledby="discovery-title">
+   <div className="discovery-inner">
+    <div className="discovery-heading">
+     <h2 id="discovery-title">Let Your<br/>Curiosity Grow.</h2>
+     <p>Explore our plant knowledge and find the perfect plants for your garden.</p>
+    </div>
+    <div className="discovery-grid">
+     <article>
+      <img src="./assets/find-plant.png" alt="Plant search with filters and flower photos" decoding="async"/>
+      <h3>Find a Plant</h3>
+      <p>Search, filter and find the<br/>right plants for your garden.</p>
+      <button onClick={find}>Find A Plant <span aria-hidden="true">⟶</span></button>
+     </article>
+     <article>
+      <img src="./assets/encyclopedia.png" alt="Open botanical guide to the meadow buttercup" decoding="async"/>
+      <h3>Encyclopedia</h3>
+      <p>Dive into plant knowledge, characteristics and inspiring combinations.</p>
+      <button onClick={explore}>Open Encyclopedia <span aria-hidden="true">⟶</span></button>
+     </article>
+    </div>
+   </div>
+  </div>
+  <dialog className="book-preview" ref={book} aria-label="Plant Encyclopedia" data-lenis-prevent onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
+   <button aria-label="Close encyclopedia" onClick={()=>book.current?.close()}>×</button>
+   <img src="./assets/encyclopedia.png" alt="Plant Encyclopedia — Ranunculus acris, meadow buttercup"/>
+  </dialog>
   <p className="about-copy">{lines.map(line=><span className="about-line" key={line}>{line.split(' ').map((word,i)=>
    <React.Fragment key={i}>{word.startsWith('@')
     ?<span className="bloom" aria-hidden="true"><img src={'./assets/'+word.slice(1)+'.png'} alt=""/></span>
@@ -32,11 +60,12 @@ export function Curiosity({find,explore}:{find:()=>void,explore:()=>void}){
 const clamp=(x:number)=>Math.min(1,Math.max(0,x));
 const ease=(n:number)=>{const x=clamp(n);return x*x*(3-2*x)};
 // The entrance is clock-driven. Only the hold, panel and reading use scroll distance.
-const hold=.32, duration=hold+1.12+1.75+.09
+const hold=.32, toolsStart=hold+1.12, toolsEnd=toolsStart+.72
+const aboutStart=toolsEnd+.85, duration=aboutStart+1.75+.09
 export const collectionStop=hold*.5/duration
 export const collectionHeight=(1+duration)*100+'svh'
 export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boolean,swing:ReturnType<typeof createCardSwing>,
- progress:{started?:number;animating?:boolean;lastRead:number;lastTravel:number;lastExpand:number;lastWidth?:number;lastHeight?:number},changed:boolean){
+ progress:{started?:number;animating?:boolean;lastRead:number;lastTravel:number;lastExpand:number;lastAbout?:number;lastWidth?:number;lastHeight?:number},changed:boolean,header?:HTMLElement|null){
  const rotate=(travel:number,expand:number)=>{
   const {pins,moving}=swing(travel,performance.now(),reduce)
   for(let i=0;i<3;i++)(rail.children[i+1] as HTMLElement).style.rotate=pins[i].angle.toFixed(3)+'deg'
@@ -65,7 +94,8 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  const request=clamp((t-hold)/1.12)
  const allowed=clamp((afterArrival-320)/620)
  const expand=reduce?0:ease(Math.min(request,allowed))
- const read=reduce?1:clamp((t-hold-1.12)/1.75)*ease(allowed)
+ const about=reduce?0:ease((t-toolsEnd)/(aboutStart-toolsEnd))*ease(allowed)
+ const read=reduce?1:clamp((t-aboutStart)/1.75)*ease(allowed)
  progress.animating=!reduce&&progress.started!==undefined&&(u<1||allowed<request)
  const set=(name:string,value:string|number)=>section.style.setProperty('--'+name,String(value));
 
@@ -76,10 +106,17 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  set('uncovered',reduce?'0%':(1-ease((entry-.45+Math.min(elapsed/780,1)*.4)/.59))*100+'%');
  set('expand',expand);
  set('face',1-ease((expand-.015)/.29));
- set('copy',reduce?1:ease((expand-.74)/.26));
+ const tools=reduce?1:ease((expand-.72)/.28)*(1-ease(about/.65))
+ set('tools',tools)
+ set('about',about)
+ set('copy',reduce?1:ease((about-.42)/.58))
+ const discovery=section.querySelector<HTMLElement>('.discovery')!
+ if(discovery.inert!==(tools<.88))discovery.inert=tools<.88
+ header?.style.setProperty('--tools-frame',String(expand*(1-about)))
  set('headings',1-ease(expand/.39));
  const moving=rotate(travel,expand)||progress.animating
- if(travel!==progress.lastTravel||expand!==progress.lastExpand||progress.lastWidth!==w||progress.lastHeight!==h){
+ if(about!==progress.lastAbout||travel!==progress.lastTravel||expand!==progress.lastExpand||progress.lastWidth!==w||progress.lastHeight!==h){
+ progress.lastAbout=about
  progress.lastWidth=w;progress.lastHeight=h
  progress.lastTravel=travel;progress.lastExpand=expand
  const points=[120,126,132,133,130,125,121,118,117,118,122,127,133,140,147,153,157,160,162,162,161,159,156,152,148,144,140,136,132,128,125,124];
@@ -106,7 +143,7 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
   card.inert=!reduce&&(x>1.08||x<-.08||expand>.05);
  });
  const x=position(3)*w,y=ropeY(position(3))*h/100+width*.2;
- const inset=mobile?w*.04:32
+ const inset=(mobile?w*.04:32)*(1-about)
  set('origin-x',((x-width/2)*(1-expand)+inset*expand)+'px');
  set('origin-y',(y*(1-expand)+inset*expand)+'px');
  set('panel-w',width+(w-2*inset-width)*expand+'px');
