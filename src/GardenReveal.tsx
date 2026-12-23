@@ -1,65 +1,105 @@
-import {useLayoutEffect,useRef} from 'react';
+import {useLayoutEffect,useRef} from 'react'
 
-// Keep the outgoing photo above the new one, punching growing holes through it.
-// The canvas uses the same CSS crop as the images and sits below all controls.
+// Store one reveal time per pixel, instead of rebuilding a path of thousands
+// of animated circles every frame. Only the mask uses the smaller grid.
+const spacing=5
+export function buildMask(w:number,h:number){
+ const times=new Uint16Array(w*h)
+ const cols=Math.ceil(w/spacing)+1
+ const delays=Array.from({length:cols*(Math.ceil(h/spacing)+1)},(_,i)=>{
+  const x=i%cols*spacing,y=Math.floor(i/cols)*spacing
+  return 590*Math.hypot(x/w-.5,y/h-.63)+Math.random()*220+40*Math.sin(x/40+y/60)
+ })
+ const ramp=Array.from({length:spacing*spacing},(_,i)=>
+  205*Math.hypot(Math.min(i%spacing,spacing-i%spacing),Math.min(Math.floor(i/spacing),spacing-Math.floor(i/spacing)))/(spacing*.76))
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  times[y*w+x]=Math.max(0,delays[Math.round(y/spacing)*cols+Math.round(x/spacing)]+ramp[y%spacing*spacing+x%spacing])
+ }
+ // The light dots lead the opening in the photo by 35 ms.
+ const dots=delays.map((delay,i)=>({delay,x:i%cols*spacing,y:Math.floor(i/cols)*spacing}))
+ return {times,dots}
+}
+
 export default function GardenReveal({index}:{index:number}){
- const ref=useRef<HTMLCanvasElement>(null);
- const last=useRef(index);
+ const ref=useRef<HTMLCanvasElement>(null)
+ const soft=useRef<HTMLCanvasElement>(null),deep=useRef<HTMLCanvasElement>(null)
+ const current=useRef<number|null>(null)
+ const cache=useRef<ReturnType<typeof createBuffers>|null>(null)
  useLayoutEffect(()=>{
-  const canvas=ref.current!;
-  const previous=last.current;
-  last.current=index;
-  const images=canvas.parentElement!.querySelectorAll<HTMLImageElement>('img.garden-layer');
-  const photo=images[previous];
-  if(previous===index||!photo?.naturalWidth||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const ctx=canvas.getContext('2d');
-  if(!ctx)return;
-  // Use the same native pixel grid and CSS object-fit as the aligned photos.
-  // Cropping in canvas coordinates introduces a second resampling on scroll.
-  const w=canvas.width=photo.naturalWidth,h=canvas.height=photo.naturalHeight;
-  const space=Math.max(8,Math.round(w/155));
-  const dots:{x:number,y:number,delay:number}[]=[];
-  for(let y=0;y<h+space;y+=space){
-   for(let x=0;x<w+space;x+=space){
-    const d=Math.hypot(x/w-.5,y/h-.63);
-    const delay=d*.59+Math.random()*.22+.04*Math.sin(x/80+y/120);
-    dots.push({x,y,delay});
+  const canvas=ref.current!, light=soft.current!, heavy=deep.current!
+  const photo=canvas.closest('.garden-scene')!.querySelectorAll<HTMLImageElement>('img.garden-layer')[index]
+  const ctx=canvas.getContext('2d')
+  if(!ctx)return
+  let raf=0, stopped=false
+  const start=()=>{
+   if(stopped||!photo.naturalWidth)return
+   const w=photo.naturalWidth,h=photo.naturalHeight
+   const initial=current.current===null||current.current===index||matchMedia('(prefers-reduced-motion: reduce)').matches
+   if(canvas.width!==w||canvas.height!==h){
+    canvas.width=w;canvas.height=h
+    for(const c of [light,heavy]){c.width=Math.round(w/3);c.height=Math.round(h/3)}
    }
+   const a=light.getContext('2d')!,b=heavy.getContext('2d')!
+   const sync=()=>{
+    a.drawImage(canvas,0,0,light.width,light.height)
+    b.drawImage(light,0,0)
+   }
+   current.current=index
+   canvas.hidden=light.hidden=heavy.hidden=false
+   if(initial){ctx.drawImage(photo,0,0,w,h);sync();return}
+   const buffers=cache.current??=createBuffers(w,h)
+   const {previous,mask,maskCtx,pixels,times,dots}=buffers
+   previous.getContext('2d')!.drawImage(canvas,0,0,w,h)
+   const begin=performance.now()
+   let last=-Infinity
+   const render=(now:number)=>{
+    if(stopped)return
+    const elapsed=now-begin
+    if(elapsed<1050){
+     raf=requestAnimationFrame(render)
+     if(now-last<15)return
+     last=now
+     for(let i=0,j=3;i<times.length;i++,j+=4) pixels.data[j]=(elapsed-times[i])*6
+     maskCtx.putImageData(pixels,0,0)
+     ctx.drawImage(previous,0,0)
+     ctx.globalCompositeOperation='destination-out'
+     ctx.drawImage(mask,0,0,w,h)
+     ctx.globalCompositeOperation='destination-over'
+     ctx.drawImage(photo,0,0,w,h)
+     ctx.globalCompositeOperation='source-over'
+     // Draw only the active wave at native resolution, before syncing the blur.
+     ctx.fillStyle='rgba(255,246,215,.76)'
+     ctx.beginPath()
+     const scale=w/mask.width
+     for(const dot of dots){
+      const t=(elapsed-dot.delay+35)/170
+      if(t<=0||t>=1)continue
+      const r=spacing*scale*.19*Math.sin(t*Math.PI)
+      const x=dot.x*scale,y=dot.y*scale
+      ctx.moveTo(x+r,y)
+      ctx.arc(x,y,r,0,Math.PI*2)
+     }
+     ctx.fill()
+    }else ctx.drawImage(photo,0,0,w,h)
+    sync()
+   }
+   raf=requestAnimationFrame(render)
   }
-  let raf=0;
-  const start=performance.now();
-  function render(now:number){
-   const p=Math.max(0,(now-start)/1050);
-   if(p>=1){canvas.hidden=true;return}
-   ctx!.globalCompositeOperation='source-over';
-   ctx!.drawImage(photo,0,0);
-   ctx!.globalCompositeOperation='destination-out';
-   ctx!.beginPath();
-   for(const {x,y,delay} of dots){
-    const t=Math.min(1,(p-delay)/.21);
-    if(t<=0)continue;
-    const radius=space*.76*t*t*(3-2*t);
-    ctx!.moveTo(x+radius,y);
-    ctx!.arc(x,y,radius,0,Math.PI*2);
-   }
-   ctx!.fill();
-   // A narrow band of light flecks traces the generation front.
-   ctx!.globalCompositeOperation='source-over';
-   ctx!.fillStyle='rgba(255,246,215,.76)';
-   ctx!.beginPath();
-   for(const {x,y,delay} of dots){
-    const t=(p-delay+.035)/.17;
-    if(t<=0||t>=1)continue;
-    const radius=space*.19*Math.sin(t*Math.PI);
-    ctx!.moveTo(x+radius,y);
-    ctx!.arc(x,y,radius,0,Math.PI*2);
-   }
-   ctx!.fill();
-   raf=requestAnimationFrame(render);
-  }
-  canvas.hidden=false;
-  render(start);
-  return ()=>{cancelAnimationFrame(raf);canvas.hidden=true};
- },[index]);
- return <canvas className="scene-image garden-image garden-layer garden-reveal" ref={ref} aria-hidden="true" hidden/>;
+  if(photo.complete&&photo.naturalWidth)start()
+  else photo.addEventListener('load',start,{once:true})
+  return()=>{stopped=true;cancelAnimationFrame(raf);photo.removeEventListener('load',start)}
+ },[index])
+ return <>
+  <canvas className="scene-image garden-image garden-layer garden-reveal" ref={ref} aria-hidden="true" hidden/>
+  <div className="garden-blur garden-blur-soft" aria-hidden="true"><canvas className="scene-image garden-image garden-layer garden-reveal" ref={soft} hidden/></div>
+  <div className="garden-blur garden-blur-deep" aria-hidden="true"><canvas className="scene-image garden-image garden-layer garden-reveal" ref={deep} hidden/></div>
+ </>
+}
+
+function createBuffers(width:number,height:number){
+ const previous=document.createElement('canvas'),mask=document.createElement('canvas')
+ previous.width=width;previous.height=height
+ mask.width=800;mask.height=Math.round(640*height/width)
+ const maskCtx=mask.getContext('2d')!
+ return {previous,mask,maskCtx,pixels:maskCtx.createImageData(mask.width,mask.height),...buildMask(mask.width,mask.height)}
 }
