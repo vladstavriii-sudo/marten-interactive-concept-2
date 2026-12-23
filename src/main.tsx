@@ -79,26 +79,37 @@ function ToolInterface({selected,onSelect,onContinue,large=false}:{selected:numb
  </div>
 }
 // Concept inventory. Replace sample prices when the shop feed is connected.
-const plants=[
- {name:'Lavender', genus:'Lavandula', price:'€3.60'},
- {name:'Buttercup', genus:'Ranunculus', price:'€3.25'},
- {name:'Daisy', genus:'Bellis', price:'€2.95'}
-]
+const plants=Array.from({length:3},()=>({
+ name:'Culver’s Root',price:'€3.60',photo:'plant.jpg',hover:'plant-hover.png',filled:4
+}))
 function PlantCard({index,count,onChange}:{index:number,count:number,onChange:(delta:number)=>void}){
  const plant=plants[index]
  return <article className={'plant-card plant-'+index} aria-label={plant.name}>
   <img className="peg" src={image('peg-small.png')} alt=""/>
-  <div className="plant-plate">
-   <img decoding="async" src={image('plant.jpg')} alt="Purple flower spikes in a garden"/>
-   <img decoding="async" className="plant-hover" src={image('plant-hover.png')} alt=""/>
+  <div className="card-head"><span>{plant.name}</span><strong>{plant.price}</strong></div>
+  <div className="plant-photo">
+   <img decoding="async" src={image(plant.photo)} alt="Purple Culver’s root in bloom"/>
+   <img decoding="async" className="plant-hover" src={image(plant.hover)} alt=""/>
+   <div className="plant-icons">{['Icon.svg','Icon-1.svg','Icon-2.svg'].map((icon,i)=>
+    <span key={icon}><img src={image(icon)} alt={['Sun','Partial shade','Cloud'][i]}/></span>)}</div>
   </div>
-  <div className="plant-label"><div><h3>{plant.name}</h3><i>{plant.genus}</i></div><strong>{plant.price}</strong></div>
-  <div className="basket" aria-label={plant.name}>
-   <button className="basket-less" hidden={!count} aria-label={'Remove one '+plant.name} onClick={()=>onChange(-1)}>−</button>
-   <span aria-live="polite">{count?count+' in cart':''}</span>
-   <button className="basket-more" aria-label={'Add '+plant.name+' to cart'} onClick={()=>onChange(1)}>{!count&&'Add to cart'}<span aria-hidden="true">+</span></button>
+  <div className="rating" aria-label={plant.filled+' out of 12'}>
+   {Array.from({length:12},(_,i)=><i key={i} className={i<plant.filled?'filled':''}/>)}
+  </div>
+  <div className="card-actions">
+   <button onClick={()=>onChange(1)}>{count?'Add another':'Add To Cart'}</button>
+   <button className="quantity" disabled={!count} aria-label={count+' in cart, remove one'} onClick={()=>onChange(-1)}>
+    <span aria-live="polite">{count||1}</span>
+   </button>
   </div>
  </article>
+}
+function GardenProgress({index}:{index:number}){
+ return <div className="garden-progress garden-controls" role="progressbar"
+  aria-label="Planting Tool" aria-valuemin={1} aria-valuemax={gardenScenes.length}
+  aria-valuenow={index+1} aria-valuetext={`${index+1} of ${gardenScenes.length} — ${gardenScenes[index].name}`}>
+  {gardenScenes.map((scene,i)=><span key={scene.at} data-step={i===index?'current':i<index?'past':'next'}/>)}
+ </div>
 }
 function App(){
  const [route,setRoute]=useState(0),[dialog,setDialog]=useState(false),[step,setStep]=useState(false);
@@ -244,6 +255,7 @@ function App(){
  <section id="gardens" ref={garden} className="garden-wrap story-garden"><div ref={gardenFrame} className="scene garden-scene">
  {gardenScenes.map((g,i)=><img key={i} decoding="async" className={'scene-image garden-image garden-layer '+(i===photoIndex?'active':'')} src={image(g.photo)} alt={i===photoIndex?'Garden planting preview':''} aria-hidden={i!==photoIndex}/>)}
  <GardenReveal index={photoIndex}/>
+ <GardenProgress index={photoIndex}/>
  <PlantingArea index={gardenIndex}/>
  <div className="progressive-shade garden-tone" aria-hidden="true"/>
  {gardenIndex>=0&&<GardenNotes key={gardenIndex} index={gardenIndex}/>}

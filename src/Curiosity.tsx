@@ -67,14 +67,18 @@ export const collectionStop=hold*.5/duration
 export const collectionHeight=(1+duration)*100+'svh'
 export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boolean,swing:ReturnType<typeof createCardSwing>,
  progress:{started?:number;animating?:boolean;lastRead:number;lastTravel:number;lastExpand:number;lastAbout?:number;lastWidth?:number;lastHeight?:number},changed:boolean,header?:HTMLElement|null){
+ const mobile=innerWidth<=800
+ // The pins travel different distances as the gaps close.
+ const position=(i:number,travel:number)=>1.18+((mobile?-1.51:.146)-1.18)*travel+
+  i*(mobile?.67:.334-.098*ease((travel-.69)/.31))
  const rotate=(travel:number,expand:number)=>{
-  const {pins,moving}=swing(travel,performance.now(),reduce)
-  for(let i=0;i<3;i++)(rail.children[i+1] as HTMLElement).style.rotate=pins[i].angle.toFixed(3)+'deg'
-  section.style.setProperty('--tilt',(pins[3].angle*(1-ease(expand/.18))).toFixed(3)+'deg')
+  const {pins,moving}=swing(i=>position(i,travel),performance.now(),reduce)
+  for(let i=0;i<3;i++)(rail.children[i+1] as HTMLElement).style.rotate=(pins[i].angle+[0,2.8,.85][i]*travel).toFixed(3)+'deg'
+  section.style.setProperty('--tilt',((pins[3].angle-2*travel)*(1-ease(expand/.18))).toFixed(3)+'deg')
   return moving
  }
  if(!changed&&!progress.animating)return rotate(progress.lastTravel,progress.lastExpand)
- const rect=section.getBoundingClientRect(), mobile=innerWidth<=800
+ const rect=section.getBoundingClientRect()
  const stage=rail.parentElement!.parentElement!
  const h=stage.clientHeight,w=stage.clientWidth
  if(!w||!h)return false
@@ -87,13 +91,13 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
   progress.started=progress.lastTravel<0&&t>hold?now-6000:now
  }
  const elapsed=progress.started===undefined?0:now-progress.started
- const run=mobile?3800:1950
+ const run=mobile?4000:2850
  const u=clamp(elapsed/run)
- // Linear middle, with a short acceleration and a longer coast into place.
- const travel=reduce?1:(u<.12?u*u/.24:u<.74?u-.06:.81-(1-u)**2/.52)/.81
+ // Continuous acceleration and braking, with no stop between the third and fourth pins.
+ const travel=reduce?1:u*u*(3-2*u)
  const afterArrival=elapsed-run
  const request=clamp((t-hold)/1.12)
- const allowed=clamp((afterArrival-320)/620)
+ const allowed=clamp((afterArrival-480)/620)
  const expand=reduce?0:ease(Math.min(request,allowed))
  const about=reduce?0:ease((t-toolsEnd)/(aboutStart-toolsEnd))*ease(allowed)
  const read=reduce?1:clamp((t-aboutStart)/1.75)*ease(allowed)
@@ -103,8 +107,10 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  const paper=reduce?1:ease((entry-.46)/.54);
  set('paper-alpha',paper);
  set('paper-reach',paper*160-60+'%');
- section.classList.toggle('show-title',reduce||entry>.34);
- set('uncovered',reduce?'0%':(1-ease((entry-.45+Math.min(elapsed/780,1)*.4)/.59))*100+'%');
+ section.classList.toggle('show-title',reduce||entry>.47);
+ const reveal=reduce?1:ease((entry-.56)/.74+elapsed/960)
+ set('uncovered',(1-reveal)*100+'%')
+ set('rope-opacity',ease(reveal*3))
  set('expand',expand);
  set('face',1-ease((expand-.015)/.29));
  const tools=reduce?1:ease((expand-.72)/.28)*(1-ease(about/.65))
@@ -125,27 +131,20 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  const points=[120,126,132,133,130,125,121,118,117,118,122,127,133,140,147,153,157,160,162,162,161,159,156,152,148,144,140,136,132,128,125,124];
  const ropeY=(x:number)=>{
   const u=clamp(((x-.04)/1.46*820-20)/780)*(points.length-1),i=Math.floor(u);
-  return 27.4+(points[i]+((points[i+1]??points[i])-points[i])*(u-i)-117)*.16+2.45*clamp((.5-x)/.337);
+  return 27.4+(points[i]+((points[i+1]??points[i])-points[i])*(u-i)-117)*.16+1.1*ease((.5-x)/.337);
  };
- const spacing=mobile?.67:.23;
- const finish=mobile?.50:.845;
- const start=1.18;
- const position=(i:number)=>start+i*spacing+(finish-3*spacing-start)*travel;
- const width=mobile?Math.min(.61*w,.30*h):Math.min(w*(.218-.058*ease((travel-.60)/.40)),h*.294,330);
+ const width=mobile?Math.min(.61*w,.30*h):Math.min(w*.216,h*.311,356)
  set('card-size',width+'px');
- section.classList.toggle('show-note',reduce||position(0)-width/(2*w)<1);
+ section.classList.toggle('show-note',reduce||position(0,travel)-width/(2*w)<1);
  rail.querySelectorAll<HTMLElement>('.plant-card').forEach((card,i)=>{
-  const x=position(i);
+  const x=position(i,travel);
   if(!reduce){
-   const base=mobile?width:Math.min(w*.218,h*.294,330)
-   card.style.setProperty('--w',base+'px')
    card.style.translate='calc('+x*w+'px - 50%) '+ropeY(x)*h/100+'px'
-   card.style.scale=String(width/base)
   }
 
   card.inert=!reduce&&(x>1.08||x<-.08||expand>.05);
  });
- const x=position(3)*w,y=ropeY(position(3))*h/100+width*.2;
+ const x=position(3,travel)*w,y=ropeY(position(3,travel))*h/100+width*.2;
  const inset=(mobile?w*.04:32)*(1-about)
  set('origin-x',((x-width/2)*(1-expand)+inset*expand)+'px');
  set('origin-y',(y*(1-expand)+inset*expand)+'px');
@@ -160,7 +159,7 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  const words=section.querySelectorAll<HTMLElement>('.read-word,.bloom');
  words.forEach((word,i)=>{
   const position=read*(words.length+1)-i;
-  if(word.classList.contains('sprig-active'))word.style.setProperty('--grow',String(.62+.38*ease((position+1)/3)));
+  if(word.classList.contains('bloom'))word.style.setProperty('--grow',String(.62+.38*ease((position+1)/3)));
   else word.style.setProperty('--lit',String(clamp(position/2)));
  });
  return moving;
