@@ -1,5 +1,6 @@
 import type {createCardSwing} from './cardSwing';
 import React from 'react';
+import {Sprig} from './Sprig';
 
 const lines=[
  'At Tuindirigent, we @gold believe',
@@ -27,7 +28,7 @@ export function Curiosity({find}:{find:()=>void}){
   <div className="discovery" role="region" aria-labelledby="discovery-title">
    <div className="discovery-inner">
     <div className="discovery-heading">
-     <h2 id="discovery-title">Let Your<br/>Curiosity Grow.</h2>
+     <h2 id="discovery-title">Let Your<br/>Curiosity Grow<span className="sprig-root">.<Sprig/></span></h2>
      <p>Explore our plant knowledge and find the perfect plants for your garden.</p>
     </div>
     <div className="discovery-grid">
@@ -111,6 +112,8 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  set('about',about)
  set('copy',reduce?1:ease((about-.42)/.58))
  const discovery=section.querySelector<HTMLElement>('.discovery')!
+ // Keep the illustration in bloom during the fade into About.
+ discovery.classList.toggle('sprig-active',reduce||expand>.79)
  if(discovery.inert!==(tools<.88))discovery.inert=tools<.88
  header?.style.setProperty('--tools-frame',String(expand*(1-about)))
  set('headings',1-ease(expand/.39));
@@ -157,7 +160,7 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  const words=section.querySelectorAll<HTMLElement>('.read-word,.bloom');
  words.forEach((word,i)=>{
   const position=read*(words.length+1)-i;
-  if(word.classList.contains('bloom'))word.style.setProperty('--grow',String(.62+.38*ease((position+1)/3)));
+  if(word.classList.contains('sprig-active'))word.style.setProperty('--grow',String(.62+.38*ease((position+1)/3)));
   else word.style.setProperty('--lit',String(clamp(position/2)));
  });
  return moving;

@@ -707,3 +707,27 @@ main > .planting-story {height:948svh;min-height:948svh;}
  .discovery article img {height:25svh}
  .discovery article p {margin-bottom:2cqw}
 }
+
+/* The period is the stem's anchor, even when the heading resizes. */
+.sprig-root {position:relative;display:inline-block}
+.sprig {
+ position:absolute;pointer-events:none;bottom:.335em;left:50%;translate:-26.24% 0;
+ width:214cqw;height:min(155cqw,calc(100svh - 82px - min(4.2vw,6.6svh) - 6vw));
+}
+.discovery-grid {position:relative}
+.sprig path {stroke-dasharray:1 2;stroke-dashoffset:1;opacity:0}
+.sprig circle {transform-box:fill-box;transform-origin:center;transform:scale(0)}
+.discovery.sprig-active .sprig path {animation-name:sprout;animation-fill-mode:both;animation-timing-function:linear}
+.discovery.sprig-active .sprig circle {animation-name:blossom;animation-duration:.54s;animation-fill-mode:both}
+.discovery.sprig-active .sprig image {animation:finish-growth 1ms 2.5s forwards}
+@keyframes sprout {from{opacity:0}4%{opacity:1}to{opacity:1;stroke-dashoffset:0}}
+@keyframes blossom {from{transform:scale(0) rotate(-35deg)}75%{transform:scale(1.05) rotate(3deg)}to{transform:none}}
+@keyframes finish-growth {to{mask:none}}
+@media(max-aspect-ratio:1/1),(max-width:800px) and (orientation:portrait){
+ .sprig {width:52cqw;height:36cqw}
+}
+@media(prefers-reduced-motion:reduce){
+ .discovery .sprig :is(path,circle,image){animation:none}
+ .sprig image {mask:none}
+ .sprig {height:95cqw}
+}

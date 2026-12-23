@@ -42,7 +42,7 @@ const ground=(u:number,v:number):Pt=>{
  return [lerp(lerp(a[0],d[0],t),lerp(b[0],c[0],t),u/2.5),y]
 }
 export type Tag={x:number;y:number;text:string;rotate?:number;at:number;big?:boolean}
-export const tags:Tag[]=[{x:236,y:140,text:'2.5 m',at:1.15},{x:133,y:192,text:'8.0 m',rotate:-40.8,at:1.3},{x:245,y:187,text:'20 m²',at:2,big:true}]
+export const tags:Tag[]=[{x:236,y:140,text:'2.5 m',at:1.15},{x:133,y:192,text:'8.0 m',rotate:-40.8,at:1.3},{x:245,y:163,text:'20 m²',at:2,big:true}]
 export const measureParts:Part[]=(()=>{
  const grid=new Pen,dims=new Pen,ticks=new Pen
  for(const v of range(7))grid.M(...ground(0,v+1)).L(...ground(2.5,v+1))

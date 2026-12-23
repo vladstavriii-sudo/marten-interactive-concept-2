@@ -62,3 +62,17 @@
 @media(prefers-reduced-motion:reduce){
  .story-garden :is(.ink-sheet h3,.specimen-pin,.specimen-note,.pin-core,.pin-cross,.pin-orbit,.pin-orbit circle,.pin-pulse){animation:none}
 }
+
+/* Coordinates are relative to the pin centre inside the cropped garden. */
+.garden-pin .pin-note {
+ left:calc(50% + var(--note-x,0px));top:calc(50% + var(--note-y,0px));bottom:auto;
+ translate:none;transform:scale(.97);transform-origin:center;
+ width:min(312px,calc(100vw - 128px));
+}
+.garden-pin .pin-line {
+ height:var(--line-length,25px);bottom:50%;rotate:var(--line-angle,0rad);
+ background:linear-gradient(to top,transparent 20px,#faf7ec 20px);
+}
+@media(max-width:800px){
+ .garden-pin .pin-note {width:min(312px,84vw)}
+}

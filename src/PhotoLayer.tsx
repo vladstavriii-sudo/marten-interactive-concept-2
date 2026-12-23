@@ -1,3 +1,4 @@
+import {placeNote} from './notePlacement'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {Drawing,useTimeline} from './FieldDrawing'
 import {gardenScenes} from './PlantingPreview'
@@ -52,6 +53,7 @@ export function GardenNotes({index}:{index:number}){
  const [open,setOpen]=useState(-1)
  useLayoutEffect(()=>{
   const el=ref.current!
+  const nav=document.querySelector<HTMLElement>('.global-header .navigation')
   const place=()=>{
    const w=el.clientWidth,h=el.clientHeight,mobile=innerWidth<=800
    const zoom=mobile?1.1:1.26,scale=Math.max(w/480,h/318.6)
@@ -59,19 +61,48 @@ export function GardenNotes({index}:{index:number}){
    const y0=(h-318.6*scale)*.5*zoom+h*(mobile?.75:1)*(1-zoom)
    const tablet=el.parentElement!.querySelector<HTMLElement>('.tablet-screen')!
    const tw=tablet.offsetWidth,th=tablet.offsetHeight
+   const scene=el.getBoundingClientRect(),menu=nav?.getBoundingClientRect()
    gardenScenes[index].points.forEach(([x,y],i)=>{
     const pin=el.children[i] as HTMLElement
-    const left=x0+x*scale*zoom,top=y0+y*scale*zoom
+    const left=x0+x*scale*zoom
+    let top=y0+y*scale*zoom
+    if(menu&&scene.left+left>menu.left-24&&scene.left+left<menu.right+24&&
+       scene.top+top>menu.top-24&&scene.top+top<menu.bottom+24){
+     top=menu.bottom-scene.top+26
+    }
     pin.style.left=left+'px';pin.style.top=top+'px'
     pin.hidden=left<18||left>w-18||top<24||top>h*.82||(Math.abs(left-w/2)<tw*.56&&top>h-th*1.38)
-    const note=pin.querySelector<HTMLElement>('.pin-note')!,half=note.offsetWidth/2+10
-    pin.style.setProperty('--tip-shift',String(Math.max(half-left,Math.min(0,w-half-left)))+'px')
-    pin.classList.toggle('below',top<note.offsetHeight+58)
    })
   }
-  place();const obs=new ResizeObserver(place);obs.observe(el);window.addEventListener('resize',place)
+  place();const obs=new ResizeObserver(place);obs.observe(el);if(nav)obs.observe(nav);window.addEventListener('resize',place)
   return()=>{obs.disconnect();window.removeEventListener('resize',place)}
  },[index])
+ useLayoutEffect(()=>{
+  if(open<0)return
+  const el=ref.current!,pin=el.children[open] as HTMLElement
+  const note=pin.querySelector<HTMLElement>('.pin-note')!
+  const tablet=el.parentElement!.querySelector<HTMLElement>('.tablet-screen')!
+  const header=Array.from(document.querySelectorAll<HTMLElement>('.global-header .navigation,.global-header .logo'))
+  const fit=()=>{
+   const scene=el.getBoundingClientRect()
+   const local=(node:HTMLElement)=>{
+    const r=node.getBoundingClientRect()
+    return {left:r.left-scene.left,top:r.top-scene.top,right:r.right-scene.left,bottom:r.bottom-scene.top}
+   }
+   const x=parseFloat(pin.style.left),y=parseFloat(pin.style.top)
+   const result=placeNote(x,y,scene.width,scene.height,note.offsetWidth,note.offsetHeight,
+    innerWidth<=800?Math.min(16,innerWidth*.04):32,header.map(local),local(tablet))
+   pin.style.setProperty('--note-x',result.left-x+'px')
+   pin.style.setProperty('--note-y',result.top-y+'px')
+   pin.style.setProperty('--line-angle',result.angle+'rad')
+   pin.style.setProperty('--line-length',result.length+'px')
+  }
+  fit()
+  const observer=new ResizeObserver(fit)
+  for(const node of [el,note,tablet,...header])observer.observe(node)
+  window.addEventListener('resize',fit)
+  return ()=>{observer.disconnect();window.removeEventListener('resize',fit)}
+ },[index,open])
  return <div className="garden-notes garden-controls" ref={ref} onPointerLeave={e=>{if(e.pointerType==='mouse')setOpen(-1)}}>
  {gardenScenes[index].points.map(([, ,title,detail,name],i)=><button key={i} className="garden-pin" style={{'--n':i} as React.CSSProperties} aria-label={title+' — '+detail} aria-expanded={open===i}
  onPointerEnter={e=>{if(e.pointerType==='mouse')setOpen(i)}} onPointerLeave={e=>{if(e.pointerType==='mouse')setOpen(-1)}} onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))setOpen(i)}} onBlur={()=>setOpen(-1)} onClick={e=>setOpen(e.detail&&open===i&&!matchMedia('(hover:hover)').matches?-1:i)} onKeyDown={e=>{if(e.key==='Escape')setOpen(-1)}}>
