@@ -33,7 +33,8 @@ export default function GardenReveal({index}:{index:number}){
   let raf=0, stopped=false
   const start=()=>{
    if(stopped||!photo.naturalWidth)return
-   const w=photo.naturalWidth,h=photo.naturalHeight
+   // Animate at the original resolution, then expose the full-resolution photo.
+   const w=1600,h=1062
    const initial=current.current===null||current.current===index||matchMedia('(prefers-reduced-motion: reduce)').matches
    if(canvas.width!==w||canvas.height!==h){
     canvas.width=w;canvas.height=h
@@ -46,7 +47,7 @@ export default function GardenReveal({index}:{index:number}){
    }
    current.current=index
    canvas.hidden=light.hidden=heavy.hidden=false
-   if(initial){ctx.drawImage(photo,0,0,w,h);sync();return}
+   if(initial){ctx.drawImage(photo,0,0,w,h);sync();canvas.hidden=true;return}
    const buffers=cache.current??=createBuffers(w,h)
    const {previous,mask,maskCtx,pixels,times,dots}=buffers
    previous.getContext('2d')!.drawImage(canvas,0,0,w,h)
@@ -80,11 +81,15 @@ export default function GardenReveal({index}:{index:number}){
       ctx.arc(x,y,r,0,Math.PI*2)
      }
      ctx.fill()
-    }else ctx.drawImage(photo,0,0,w,h)
+    }else {
+     ctx.drawImage(photo,0,0,w,h)
+     canvas.hidden=true
+    }
     sync()
    }
    raf=requestAnimationFrame(render)
   }
+  if(current.current!==null)canvas.hidden=false
   if(photo.complete&&photo.naturalWidth)start()
   else photo.addEventListener('load',start,{once:true})
   return()=>{stopped=true;cancelAnimationFrame(raf);photo.removeEventListener('load',start)}
