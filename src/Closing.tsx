@@ -64,7 +64,7 @@ export function Closing({plants,demo,gardens}:Links){
  return <>
  <div id="pricing"><section className="closing pricing">
   <div className="closing-inner">
-   <h2>Plans That Grow <span>With You.<img src={assets+'imgHeadlineAccent.svg'} alt=""/></span></h2>
+   <h2>Plans That Grow With You.</h2>
    <div className="audience" role="group" aria-label="Plan audience">
     {['Personal','Professional'].map((label,i)=><button key={label} aria-pressed={pro===!!i} onClick={()=>setPro(!!i)}>{label}</button>)}
    </div>
@@ -90,7 +90,11 @@ export function Closing({plants,demo,gardens}:Links){
   </section></div>
   <div className="review-track"><section className="closing testimonials" aria-label="Sample gardener reviews">
    <div className="closing-inner">
-    <h2><span>What People</span> <span>Are Saying?</span></h2>
+    <h2 aria-label="What People Are Saying?">
+     {['What People','Are Saying?'].map(line=><span key={line} aria-hidden="true">
+      {Array.from(line,(letter,i)=><b key={i}>{letter===' '?'\u00a0':letter}</b>)}
+     </span>)}
+    </h2>
     {reviews.map(([key],i)=><Quote key={key} index={i}/>)}
 
    </div>

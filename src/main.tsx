@@ -1,10 +1,10 @@
+/// <reference types="vite/client" />
 import {closingMotion} from './closingMotion';
 import {Closing} from './Closing';
-import {Ring} from './Ring';
+import {PageEnd} from './PageEnd';
 import {PhotoCompare,PhotoDetail} from './PhotoQuality';
 import {createCardSwing} from './cardSwing';
 import {Curiosity,updateCollection,collectionStop,collectionHeight} from './Curiosity';
-/// <reference types="vite/client" />
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import Lenis from 'lenis';
@@ -153,6 +153,7 @@ function App(){
  const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.12}); nodes.forEach(n=>observer.observe(n));
  let frame=0; const clamp=(x:number)=>Math.max(0,Math.min(1,x));
  const swing=createCardSwing();
+ const faq=document.getElementById('faq')!;
  const moveClosing=closingMotion(shadow.current,reduce);
  const markers=gardenFrame.current?.querySelectorAll<HTMLElement>('.garden-step');
  let lastIntro=-Infinity;
@@ -239,7 +240,12 @@ function App(){
   shadow.current.style.opacity=String(reduce?Number(edge<vh):smooth((heroProgress-.04)/.58))
   shadow.current.classList.toggle('wind-active',edge<vh)
  }
+ const faqTop=faq.getBoundingClientRect().top;
  const showcaseInset=moveClosing(vh);
+ if(header.current){
+  header.current.style.translate='0 '+Math.max(-180,Math.min(0,faqTop))+'px';
+  header.current.inert=faqTop<=-150;
+ }
  const exitGarden=smooth((vh-rootRect.bottom)/(vh*.52));
  // Both ends of the fixed header share a single inset. Travel with the scene,
  // without changing the size of the logo or navigation itself.
@@ -281,7 +287,7 @@ function App(){
  <section id="home" ref={hero} className="hero-wrap">
  <div className="scene hero-scene"><HeroMedia/><HeroBlur/>
  <div className="video-static" aria-hidden="true"/>
- <div className="hero-copy"><h1><span>Your planting</span><br/><Ring>reimagined.</Ring></h1><p>Bring your dream garden to life with an intuitive design tool.</p></div><button className="cta hero-cta" onClick={openDemo}>Start planting <span>⟶</span></button></div>
+ <div className="hero-copy"><h1><span>Your planting</span><br/><span>reimagined.</span></h1><p>Bring your dream garden to life with an intuitive design tool.</p></div><button className="cta hero-cta" onClick={openDemo}>Start planting <span>⟶</span></button></div>
  </section>
  <section id="insights" className="planting-story" ref={story}>
  <div ref={stage} className="story-viewport">
@@ -315,7 +321,7 @@ function App(){
  </div></section>
  <section id="plants" ref={collection} className="collection" style={{"--collection-height":collectionHeight} as React.CSSProperties}>
  <div className="paper-section collection-sticky">
- <h2 className="collection-title"><span className="intro-line line-one">Find the right plants for</span><span className="intro-line line-two">every corner of <Ring>your garden.</Ring></span></h2>
+ <h2 className="collection-title"><span className="intro-line line-one">Find the right plants for</span><span className="intro-line line-two">every corner of <span>your garden.</span></span></h2>
  <div className="cards-window"><div ref={rail} className="cards-rail">
  <div className="rope-reveal"><img className="rope" src={image('rope.png')} alt=""/></div>
  {plants.map((_,i)=><PlantCard key={i} index={i} count={counts[i]} onChange={delta=>setCounts(c=>c.map((n,j)=>j===i?Math.max(0,n+delta):n))}/>)}
@@ -324,6 +330,7 @@ function App(){
  <Curiosity find={()=>{setRoute(3);openDemo()}}/>
  </div></section>
  <Closing plants={()=>jump('plants')} demo={openDemo} gardens={()=>jump('gardens')}/>
+ <PageEnd jump={jump} demo={()=>{setRoute(0);openDemo()}} find={()=>{setRoute(3);openDemo()}}/>
  {dialog&&<div className="modal-backdrop" onClick={()=>setDialog(false)}><div className="dialog" role="dialog" aria-modal="true" aria-label="Planting tool preview" onClick={e=>e.stopPropagation()}><button autoFocus className="close" aria-label="Close" onClick={()=>setDialog(false)}>×</button>{step?<div className="demo-confirm"><h2>{routes[route].name}</h2><p>This is an interactive concept preview. Your selected route is ready to explore in the full planting tool.</p><button className="cta" onClick={()=>setStep(false)}>Back to routes</button></div>:<ToolInterface large selected={route} onSelect={setRoute} onContinue={()=>setStep(true)}/>}</div></div>}
  </main></>
 }

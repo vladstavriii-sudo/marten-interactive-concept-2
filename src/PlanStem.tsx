@@ -1,25 +1,14 @@
-/// <reference types="vite/client" />
-import bud from './imgBudPaths.svg?raw'
-import daisy from './imgDaisyPaths.svg?raw'
+import {useEffect,useRef} from 'react'
+import guest from './botanical/guest.svg'
+import garden from './botanical/paid.svg'
 
-function botanical(source:string,starts:number[]){
- const svg=new DOMParser().parseFromString(source,'image/svg+xml')
- return {
-  viewBox:svg.documentElement.getAttribute('viewBox')!,
-  paths:Array.from(svg.querySelectorAll('path'),(path,i)=>({
-   d:path.getAttribute('d')!,
-   delay:starts[i]??(910+(i-5)*42),
-   duration:i===0?810:i===4?260:i>4?290:420
-  }))
- }
-}
-// Branches start when the pen reaches their junction on the stem.
-const stems=[botanical(bud,[0,276,518,709,784]),botanical(daisy,[0,226,392,423,794])]
 export function PlanStem({paid}:{paid:boolean}){
- const {viewBox,paths}=stems[Number(paid)]
- return <svg className="plan-stem" viewBox={viewBox} aria-hidden="true" fill="none"
-  stroke={paid?'#f5f0e5':'#35432f'} strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
-  {paths.map(({d,delay,duration},i)=><path key={i} pathLength="1" d={d}
-   style={{'--delay':delay+'ms','--duration':duration+'ms'} as React.CSSProperties}/>)}
- </svg>
+ const ref=useRef<HTMLImageElement>(null)
+ useEffect(()=>{
+  const plan=ref.current!.closest('.plan')!
+  const observer=new IntersectionObserver(([entry])=>plan.classList.toggle('in-view',entry.intersectionRatio>.48),{threshold:[0,.48,.5]})
+  observer.observe(plan)
+  return ()=>observer.disconnect()
+ },[])
+ return <img ref={ref} className="plan-stem" src={paid?garden:guest} alt=""/>
 }

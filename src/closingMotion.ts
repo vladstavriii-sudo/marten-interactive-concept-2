@@ -8,6 +8,8 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
  const comparison=garden.querySelector<HTMLElement>('.comparison')!
  const reviews=garden.querySelector<HTMLElement>('.testimonials')!
  const track=reviews.parentElement!
+ const ending=document.querySelector<HTMLElement>('.page-end')!
+ const letters=Array.from(reviews.querySelectorAll('h2 span'),line=>Array.from(line.querySelectorAll('b')))
  const cards=reviews.querySelectorAll<HTMLElement>('.closing-inner > .customer')
  const clamp=(v:number)=>Math.max(0,Math.min(1,v))
  const ease=(v:number)=>{const u=clamp(v);return u*u*(3-2*u)}
@@ -19,16 +21,23 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
   const y=paper.getBoundingClientRect().top
   const g=garden.getBoundingClientRect().top
   const hold=g-y-pricing.getBoundingClientRect().height
-  const {top:r,height:duration}=track.getBoundingClientRect()
+  const mobile=innerWidth<=800
+  const pinned=!mobile&&!reduce
+  const bounds=track.getBoundingClientRect()
+  // The sticky stage spans the approach and the crossfade as well as the card run.
+  const r=bounds.top+(pinned?h:0)
+  const duration=bounds.height-(pinned?2*h:0)
+  const faqTop=bounds.bottom-(pinned?h:0)
+  const exit=clamp(1-faqTop/h)
+  const paperIn=ease((exit-.18)/.59)
   const enter=clamp(1-y/h),grow=clamp(1-g/h),quotes=clamp(1-r/h)
   // Keep the shadows legible over the purple and forest-green cloth.
   const dark=ease((3.7-y/h)/.9)
-  if(shadow)set(shadow,'--canopy',.185+.13*(dark*(1-ease(enter))+ease(grow)))
+  if(shadow)set(shadow,'--canopy',.185+.13*(dark*(1-ease(enter))+ease(grow)*(1-paperIn)))
   const photoFrame=ease((grow-.71)/.27)*(1-ease(quotes/.27))
   const settled=reduce ? g<h*.35 && r>h*.65 : g<=1 && r>=h-1
   if(settled!==comparison.hasAttribute('data-settled'))comparison.toggleAttribute('data-settled',settled)
   if(reduce)return Number(photoFrame>.5)
-  const mobile=innerWidth<=800
   // Hold the outgoing background while its contents recede.
   const grain=ease((enter-.12)/.74)
   set(about,'--paper-lift',h*enter,'px')
@@ -41,7 +50,6 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
   set(about,'--depart',ease(enter/.84))
   set(paper,'--depart',ease(grow/.84))
   set(paper,'--heading-in',ease((enter-.15)/.4))
-  set(paper,'--accent-in',ease((enter-.4)/.34))
   set(paper,'--tabs-in',ease((enter-.29)/.35))
   set(paper,'--guest-in',ease((enter-.36)/.49))
   set(paper,'--paid-in',ease((enter-.44)/.5))
@@ -56,8 +64,20 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
   // On narrow layouts the reviews extend beyond one viewport.
   const listTop=mobile?reviews.firstElementChild!.getBoundingClientRect().top:0
   const flow=clamp(-r/Math.max(1,duration-h))
-  // Cancel the track's approach until sticky takes over. Only the cards travel vertically.
-  set(reviews,'--title-offset',mobile?0:Math.min(h,Math.max(0,r)),'px')
+  const leave=pinned?exit:0
+  set(ending,'--faq-lift',pinned?-clamp(faqTop/h)*h:0,'px')
+  set(ending,'--paper-in',pinned?paperIn:1)
+  set(ending,'--faq-in',pinned?ease((exit-.62)/.37):1)
+  ending.inert=pinned&&exit<.65
+  ending.classList.toggle('paper-ready',!pinned||exit>.65)
+  const spread=ease(leave/.52)
+  set(reviews,'--spread',spread*16,'vw')
+  letters.forEach((line,side)=>line.forEach((letter,i)=>{
+   const order=(side?line.length-1-i:i)/(line.length-1)
+   set(letter,'--turn-out',ease((leave-order*.19)/.32))
+  }))
+  const cardExit=ease(leave/.42)
+  set(reviews,'--exit-haze',cardExit*8,'px')
   if(!mobile && r>h) return photoFrame
   // Art-directed positions: a staggered pair, a three-card cluster, then a central finish.
   const heights=mobile?[]:Array.from(cards,card=>card.offsetHeight)
@@ -80,9 +100,9 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
    // The title rests behind the cards. Stagger their crossing of the focal plane.
    const center=(tops[i]+heights[i]/2+start+(end-start)*flow)/h
    const distance=center<.32?ease((.32-center)/.30):ease((center-.87)/.30)
-   set(card,'--travel',(center-.5)*h,'px')
-   set(card,'--haze',distance*5,'px')
-   const opacity=ease((quotes-.86)/.14)*(1-distance)
+   set(card,'--travel',(center-.5-cardExit*.16)*h,'px')
+   set(card,'--haze',distance*5+cardExit*8,'px')
+   const opacity=ease((quotes-.86)/.14)*(1-distance)*(1-cardExit)
    set(card,'--appear',opacity)
    const hit=opacity>.5?'auto':'none'
    if(card.style.getPropertyValue('--review-hit')!==hit)card.style.setProperty('--review-hit',hit)
