@@ -51,32 +51,41 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
   set(garden,'--invite-in',ease((grow-.67)/.31))
   // Use one reversible scroll timeline for the photo and the two title lines.
   set(garden,'--garden-exit',ease((quotes-.03)/.74))
-  set(reviews,'--question',ease((quotes-.22)/.63))
-  set(reviews,'--answer',ease((quotes-.34)/.60))
+  set(reviews,'--question',ease((quotes-.41)/.46))
+  set(reviews,'--answer',ease((quotes-.50)/.45))
   // On narrow layouts the reviews extend beyond one viewport.
   const listTop=mobile?reviews.firstElementChild!.getBoundingClientRect().top:0
   const flow=clamp(-r/Math.max(1,duration-h))
-  // Offset each pair independently, preserving the overlap in the short third quote.
+  // Cancel the track's approach until sticky takes over. Only the cards travel vertically.
+  set(reviews,'--title-offset',mobile?0:Math.min(h,Math.max(0,r)),'px')
+  if(!mobile && r>h) return photoFrame
+  // Art-directed positions: a staggered pair, a three-card cluster, then a central finish.
   const heights=mobile?[]:Array.from(cards,card=>card.offsetHeight)
-  const tops=[0,(heights[0]??0)*.79]
-  const gaps=[60,38,32,48,42,36]
-  const centers=heights.map((height,i)=>{
-   if(i>=2) tops[i]=tops[i-2]+heights[i-2]+gaps[i-2]
-   return tops[i]+height/2
-  })
-  const start=Math.max(h*.30,140)
-  const end=h*.70-(centers[centers.length-1]??0)
+  const tops=[0,(heights[0]??0)*.71]
+  if(!mobile){
+   tops[2]=heights[0]+38
+   tops[3]=tops[1]+heights[1]+42
+   tops[4]=tops[3]+heights[3]*.33
+   tops[5]=tops[3]+heights[3]+32
+   tops[6]=tops[4]+heights[4]+46
+   tops[7]=Math.max(tops[5]+heights[5],tops[6]+heights[6])+36
+  }
+  const start=h*.76
+  const end=h*.68-(tops[7]+heights[7]/2)
   cards.forEach((card,i)=>{
    if(mobile){
     set(card,'--appear',ease((1-(listTop+card.offsetTop)/h)/.32))
     return
    }
    // The title rests behind the cards. Stagger their crossing of the focal plane.
-   const center=(centers[i]+start+(end-start)*flow)/h
+   const center=(tops[i]+heights[i]/2+start+(end-start)*flow)/h
    const distance=center<.32?ease((.32-center)/.30):ease((center-.87)/.30)
    set(card,'--travel',(center-.5)*h,'px')
    set(card,'--haze',distance*5,'px')
-   set(card,'--appear',ease((quotes-.72)/.28)*(1-distance))
+   const opacity=ease((quotes-.86)/.14)*(1-distance)
+   set(card,'--appear',opacity)
+   const hit=opacity>.5?'auto':'none'
+   if(card.style.getPropertyValue('--review-hit')!==hit)card.style.setProperty('--review-hit',hit)
   })
   return photoFrame
  }

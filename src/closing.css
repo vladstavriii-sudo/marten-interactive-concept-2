@@ -79,22 +79,22 @@
 .testimonials .closing-inner{aspect-ratio:1560/1024}
 .testimonials h2{font-size:4.62cqw;line-height:1.16;position:absolute;top:19.63%;inset-inline:32px}
 .testimonials h2 span:last-child{float:right;margin-top:9.42cqw}
-.customer{position:absolute;display:flex;flex-direction:column;justify-content:space-between;padding:1.03cqw;border-radius:0 1.28cqw;background:#f5f0e5b3;backdrop-filter:blur(6px);color:#23341f;width:26.92cqw;min-height:15.58cqw;font-size:1.35cqw;line-height:1.2;transition:translate .45s}
+.customer{position:absolute;display:flex;flex-direction:column;justify-content:space-between;padding:1.03cqw;border-radius:0 1.28cqw;background:rgb(245 240 229 / 69%);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#23341f;width:26.92cqw;min-height:15.58cqw;font-size:1.35cqw;line-height:1.2;transition:translate .45s}
 .customer header{display:flex;gap:.65cqw;align-items:center}
 .customer header img,.customer .portrait{width:3.08cqw;border-radius:50%}
 .customer .portrait{aspect-ratio:1;background:url('../public/closing/gardeners.jpg') 0 0/200% 200%}
 .daan .portrait{background-position:100% 0}
 .iris .portrait{background-position:0 100%}
 .joost .portrait{background-position:100% 100%}
-.lotte{--w:28cqw;--h:16.2cqw;--x:23.5cqw}
-.bram{--w:28cqw;--h:16.2cqw;--x:57.6cqw}
-.naomi{--w:27cqw;--h:15.6cqw;--x:25cqw}
-.willem{--w:28.7cqw;--h:16.6cqw;--x:45cqw}
-.sanne{--w:28cqw;--h:16.2cqw;--x:12cqw}
-.daan{--w:27.3cqw;--h:15.8cqw;--x:47cqw}
-.iris{--w:28.5cqw;--h:16.5cqw;--x:16cqw}
-.joost{--w:27.8cqw;--h:16cqw;--x:52cqw}
-.customer:is(.bram,.sanne,.iris){background:rgb(233 106 15 / 90%);color:#fffae7}
+.lotte{--w:28cqw;--h:16.2cqw;--x:24cqw}
+.bram{--w:28cqw;--h:16.2cqw;--x:55cqw}
+.naomi{--w:27cqw;--h:15.6cqw;--x:7cqw}
+.willem{--w:28.7cqw;--h:16.6cqw;--x:37cqw}
+.sanne{--w:28cqw;--h:16.2cqw;--x:68cqw}
+.daan{--w:27.3cqw;--h:15.8cqw;--x:18cqw}
+.iris{--w:28.5cqw;--h:16.5cqw;--x:53cqw}
+.joost{--w:27.8cqw;--h:16cqw;--x:32cqw}
+.customer:is(.bram,.sanne,.joost){background:rgb(233 106 15 / 90%);color:#fffae7}
 @media(min-width:801px) and (prefers-reduced-motion:reduce){
  .testimonials .closing-inner{display:grid;grid-template-columns:repeat(2,34cqw);justify-content:center;gap:40px;aspect-ratio:auto}
  .testimonials h2{position:static;grid-column:1/-1}
@@ -207,11 +207,20 @@
  }
  .testimonials h2 span:last-child{--reveal:var(--answer,0);--from:16vw}
  .testimonials .customer{transform:translateY(calc((1 - var(--appear,1)) * 6svh))}
+ @media(max-width:800px){
+  .testimonials h2{position:sticky;top:calc(50svh - 1.16em);max-width:100%;pointer-events:none}
+  .testimonials .customer{background-color:rgb(245 240 229 / 76%)}
+  .testimonials .customer:is(.bram,.sanne,.joost){background-color:rgb(233 106 15 / 90%)}
+ }
  @media(min-width:801px){
-  .review-track{height:245svh}
-  .testimonials{position:sticky;top:0;height:100svh;overflow:clip;padding:0}
+  .review-track{height:285svh}
+  .testimonials{position:sticky;top:0;height:100svh;overflow:visible;padding:0}
   .testimonials .closing-inner{height:100svh;aspect-ratio:auto}
-  .testimonials h2{top:max(25%,118px);font-size:4.62cqw}
+  .testimonials h2{
+   top:50%;translate:0 calc(-50% - var(--title-offset,0px));
+   display:flex;justify-content:space-between;align-items:flex-start;
+   font-size:4.62cqw;pointer-events:none
+  }
   .testimonials .customer{
    top:50%;left:calc(32px + var(--x));width:var(--w);min-height:var(--h);
    transform:translateY(calc(-50% + var(--travel,0px)));
@@ -219,7 +228,7 @@
   }
   .customer small{font-size:1.02cqw}
   .customer blockquote{font-size:1.32cqw}
-  .customer.naomi blockquote{max-width:72%}
+  .testimonials .customer{pointer-events:var(--review-hit,none)}
   .testimonials .customer:hover{filter:none}
  }
 }
