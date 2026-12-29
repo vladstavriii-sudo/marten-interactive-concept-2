@@ -54,7 +54,7 @@ export function Curiosity({find}:{find:()=>void}){
   <p className="about-copy">{lines.map(line=><span className="about-line" key={line}>{line.split(' ').map((word,i)=>
    <React.Fragment key={i}>{word.startsWith('@')
     ?<span className="bloom" aria-hidden="true"><img src={'./assets/'+word.slice(1)+'.png'} alt=""/></span>
-    :<span className="read-word">{word}</span>}{' '}</React.Fragment>)}</span>)}</p>
+    :<span className="read-word">{word}</span>}{' '}</React.Fragment>)}</span>)}<span className="signature">— Marten Nijboer</span></p>
  </section>
 }
 
@@ -133,6 +133,7 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  const tools=reduce?1:ease((expand-.72)/.28)*(1-ease(about/.65))
  set('tools',tools)
  set('about',about)
+ set('signed',reduce?1:ease((read-.87)/.13))
  set('copy',reduce?1:ease((about-.42)/.58))
  const discovery=section.querySelector<HTMLElement>('.discovery')!
  // Keep the illustration in bloom during the fade into About.

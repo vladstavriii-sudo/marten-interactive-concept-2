@@ -1,8 +1,8 @@
+import {spacing,maskWidth,dotColor,dotRadius} from './generationDots'
 import {useLayoutEffect,useRef} from 'react'
 
 // Store one reveal time per pixel, instead of rebuilding a path of thousands
 // of animated circles every frame. Only the mask uses the smaller grid.
-const spacing=5
 export function buildMask(w:number,h:number){
  const times=new Uint16Array(w*h)
  const cols=Math.ceil(w/spacing)+1
@@ -69,13 +69,12 @@ export default function GardenReveal({index}:{index:number}){
      ctx.drawImage(photo,0,0,w,h)
      ctx.globalCompositeOperation='source-over'
      // Draw only the active wave at native resolution, before syncing the blur.
-     ctx.fillStyle='rgba(255,246,215,.76)'
+     ctx.fillStyle=dotColor
      ctx.beginPath()
      const scale=w/mask.width
      for(const dot of dots){
-      const t=(elapsed-dot.delay+35)/170
-      if(t<=0||t>=1)continue
-      const r=spacing*scale*.19*Math.sin(t*Math.PI)
+      const r=dotRadius(elapsed-dot.delay,spacing*scale)
+      if(!r)continue
       const x=dot.x*scale,y=dot.y*scale
       ctx.moveTo(x+r,y)
       ctx.arc(x,y,r,0,Math.PI*2)
@@ -104,7 +103,7 @@ export default function GardenReveal({index}:{index:number}){
 function createBuffers(width:number,height:number){
  const previous=document.createElement('canvas'),mask=document.createElement('canvas')
  previous.width=width;previous.height=height
- mask.width=800;mask.height=Math.round(640*height/width)
+ mask.width=maskWidth;mask.height=Math.round(640*height/width)
  const maskCtx=mask.getContext('2d')!
  return {previous,mask,maskCtx,pixels:maskCtx.createImageData(mask.width,mask.height),...buildMask(mask.width,mask.height)}
 }

@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="2.15997" height="2.46711" viewBox="0 0 2.15997 2.46711" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Perforation 01">
+<use xlink:href="#stroke0_0_4" fill="#F5F0E5"/>
+<mask id="stroke1_0_4" fill="white">
+<use xlink:href="#stroke0_0_4"/>
+</mask>
+<path d="M2.15997 1.23355C2.15997 1.91483 1.67645 2.46711 1.07999 2.46711C0.483519 2.46711 0 1.91483 0 1.23355C0 0.552281 0.483519 0 1.07999 0C1.67645 0 2.15997 0.552281 2.15997 1.23355Z" stroke-width="2" stroke="#F5F0E5" mask="url(#stroke1_0_4)"/>
+</g>
+<defs>
+<path id="stroke0_0_4" d="M1.07999 2.46711C1.67645 2.46711 2.15997 1.91483 2.15997 1.23355C2.15997 0.552281 1.67645 0 1.07999 0C0.483519 0 0 0.552281 0 1.23355C0 1.91483 0.483519 2.46711 1.07999 2.46711Z"/>
+</defs>
+</svg>

@@ -1,3 +1,5 @@
+import {closingMotion} from './closingMotion';
+import {Closing} from './Closing';
 import {Ring} from './Ring';
 import {PhotoCompare,PhotoDetail} from './PhotoQuality';
 import {createCardSwing} from './cardSwing';
@@ -64,7 +66,7 @@ function DemoStamp(){return <span className="demo-stamp" aria-hidden="true">
 function Navigation({expanded=false,explore=false,onDemo}:{expanded?:boolean,explore?:boolean,onDemo:()=>void}) {
  const [open,setOpen]=useState(false);
  return <div className={'navigation'+(open?' menu-open':'')}>
- <nav aria-label="Main navigation"><button onClick={()=>jump('gardens')}>Gardens</button><button onClick={()=>jump('insights')}>Insights</button><button onClick={()=>{setOpen(false);onDemo()}}>Pricing</button><button aria-expanded={open} aria-controls="more-menu" onClick={()=>setOpen(v=>!v)}>More <span>⌄</span></button></nav>
+ <nav aria-label="Main navigation"><button onClick={()=>jump('gardens')}>Gardens</button><button onClick={()=>jump('insights')}>Insights</button><button onClick={()=>{setOpen(false);jump("pricing")}}>Pricing</button><button aria-expanded={open} aria-controls="more-menu" onClick={()=>setOpen(v=>!v)}>More <span>⌄</span></button></nav>
  {open&&<div id="more-menu" className="nav-menu"><button onClick={()=>{setOpen(false);jump('plants')}}>Plant collection</button><button onClick={()=>{setOpen(false);jump('about')}}>About Tuindirigent</button><button onClick={()=>{setOpen(false);onDemo()}}>Planting tool</button></div>}
  <div className={'demo-fold'+(expanded&&!open?' is-expanded':'')} inert={!expanded||open} aria-hidden={!expanded||open}>
  <button className={'demo-link promo-link'+(explore?' explore-link':'')} onClick={onDemo} aria-label={explore?'Explore the Planting Tool':'Meet the Planting Tool'}>
@@ -133,7 +135,7 @@ function App(){
  const [headerReady,setHeaderReady]=useState(false);
 
  const header=useRef<HTMLElement>(null), shadow=useRef<HTMLDivElement>(null);
- const [headerMode,setHeaderMode]=useState<'hero'|'intro'|'garden'|'collection'>('hero');
+ const [headerMode,setHeaderMode]=useState<'hero'|'intro'|'garden'|'collection'|'showcase'>('hero');
  const headerModeRef=useRef(headerMode);
  useEffect(()=>{
   const ready=window.setTimeout(()=>setHeaderReady(true),1050);
@@ -151,6 +153,7 @@ function App(){
  const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.12}); nodes.forEach(n=>observer.observe(n));
  let frame=0; const clamp=(x:number)=>Math.max(0,Math.min(1,x));
  const swing=createCardSwing();
+ const moveClosing=closingMotion(shadow.current,reduce);
  const markers=gardenFrame.current?.querySelectorAll<HTMLElement>('.garden-step');
  let lastIntro=-Infinity;
  const progress={lastRead:-1,lastTravel:-1,lastExpand:-1};
@@ -236,14 +239,16 @@ function App(){
   shadow.current.style.opacity=String(reduce?Number(edge<vh):smooth((heroProgress-.04)/.58))
   shadow.current.classList.toggle('wind-active',edge<vh)
  }
+ const showcaseInset=moveClosing(vh);
  const exitGarden=smooth((vh-rootRect.bottom)/(vh*.52));
  // Both ends of the fixed header share a single inset. Travel with the scene,
  // without changing the size of the logo or navigation itself.
  const heroInset=1-smooth((heroProgress-.08)/.72);
  const gardenInset=smooth((p-1.72)/.61)*(1-exitGarden);
- const headerInset=Math.max(heroInset,gardenInset);
+ const headerInset=Math.max(heroInset,gardenInset,showcaseInset);
+ header.current?.style.setProperty("--showcase-rim",32*showcaseInset+"px");
  header.current?.style.setProperty('--header-frame',String(reduce?Number(headerInset>=.5):headerInset));
- const mode=heroProgress<.012?'hero':p>=2.33&&exitGarden<.35?'garden':rootRect.bottom<vh?'collection':'intro';
+ const mode=showcaseInset>.72?'showcase':heroProgress<.012?'hero':p>=2.33&&exitGarden<.35?'garden':rootRect.bottom<vh?'collection':'intro';
  if(mode!==headerModeRef.current){headerModeRef.current=mode;setHeaderMode(mode);}
  const idx=p<2.33?-1:sceneAt(p);
  if(idx>=0){
@@ -271,7 +276,7 @@ function App(){
   <span className="shadow-drift shadow-drift-right"/>
  </div>
  <div className="site-grain" aria-hidden="true"/>
- <Header headerRef={header} expanded={headerReady&&(headerMode==='hero'||headerMode==='garden')} leaf explore={headerMode==='garden'&&photoIndex!==0} onDemo={openDemo}/>
+ <Header headerRef={header} expanded={headerReady&&(headerMode==='hero'||headerMode==='garden'||headerMode==='showcase')} leaf explore={headerMode==='garden'&&photoIndex!==0} onDemo={openDemo}/>
  <main>
  <section id="home" ref={hero} className="hero-wrap">
  <div className="scene hero-scene"><HeroMedia/><HeroBlur/>
@@ -318,6 +323,7 @@ function App(){
  <p className="collection-description"><span className="intro-line line-one">Explore over 14,000 plants, discover their unique</span><span className="intro-line line-two">characteristics and find the perfect match for your garden.</span></p>
  <Curiosity find={()=>{setRoute(3);openDemo()}}/>
  </div></section>
+ <Closing plants={()=>jump('plants')} demo={openDemo} gardens={()=>jump('gardens')}/>
  {dialog&&<div className="modal-backdrop" onClick={()=>setDialog(false)}><div className="dialog" role="dialog" aria-modal="true" aria-label="Planting tool preview" onClick={e=>e.stopPropagation()}><button autoFocus className="close" aria-label="Close" onClick={()=>setDialog(false)}>×</button>{step?<div className="demo-confirm"><h2>{routes[route].name}</h2><p>This is an interactive concept preview. Your selected route is ready to explore in the full planting tool.</p><button className="cta" onClick={()=>setStep(false)}>Back to routes</button></div>:<ToolInterface large selected={route} onSelect={setRoute} onContinue={()=>setStep(true)}/>}</div></div>}
  </main></>
 }

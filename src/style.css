@@ -292,7 +292,7 @@ html {scroll-behavior:auto;}
  position:fixed;inset:0;pointer-events:none;z-index:10;overflow:hidden;
  opacity:0;clip-path:inset(var(--paper-top,100vh) 0 0);
 }
-.fixed-paper-shadow {position:absolute;inset:0;opacity:.17;mix-blend-mode:multiply}
+.fixed-paper-shadow {position:absolute;inset:0;opacity:var(--canopy,.185);mix-blend-mode:multiply}
 .shadow-drift {display:none}
 @media(prefers-reduced-motion:no-preference){
  .wind-active .shadow-drift {
@@ -321,10 +321,10 @@ html {scroll-behavior:auto;}
 .fixed-paper-shadow::before,.fixed-paper-shadow::after {
  content:"";position:absolute;width:62vw;height:90vw;top:-20vw;left:-12vw;
  background:url('../public/assets/shadow.png') center top/100% auto no-repeat;
- filter:blur(9px);transform-origin:15% 20%;
+ filter:blur(clamp(5px,.6vw,10px));transform-origin:15% 20%;
  mask-image:linear-gradient(to right,black 68%,transparent);
 }
-.fixed-paper-shadow::after {left:80vw;top:22vw;width:52vw;transform-origin:90% 55%;
+.fixed-paper-shadow::after {left:71vw;top:calc(84vh - 28vw);width:55vw;transform-origin:90% 55%;
  mask-image:linear-gradient(to left,black 76%,transparent);}
 @media(prefers-reduced-motion:no-preference){
  .fixed-paper-shadow::before {animation:leaf-breeze 11s -3s ease-in-out infinite,leaf-flutter 4.7s ease-in-out infinite}
@@ -582,11 +582,11 @@ html {scrollbar-gutter:stable;}
 /* Photo scenes have an extra inner gutter; paper and About use the outer one. */
 .global-header {
  --header-frame:1;
- --header-inset:calc(32px + 32px * max(var(--header-frame),var(--tools-frame,0)));
+ --header-inset:calc(32px + var(--showcase-rim,0px) + 32px * max(var(--header-frame),var(--tools-frame,0)));
  top:var(--header-inset);left:var(--header-inset);right:var(--header-inset);
 }
 @media(max-width:800px){
- .global-header {--header-inset:calc(4vw + 3vw * max(var(--header-frame),var(--tools-frame,0)));}
+ .global-header {--header-inset:calc(4vw + var(--showcase-rim,0px) + 3vw * max(var(--header-frame),var(--tools-frame,0)));}
 }
 
 /* Keep the editorial left alignment; center the composition in the space below the fixed header. */
