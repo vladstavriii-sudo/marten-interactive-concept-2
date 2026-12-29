@@ -49,8 +49,10 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
   set(paper,'--cloth-lift',Math.min(h+hold,Math.max(0,h+hold-g)),'px')
   set(garden,'--window-in',ease((grow-.40)/.48))
   set(garden,'--invite-in',ease((grow-.67)/.31))
-  set(reviews,'--question',ease((quotes-.28)/.56))
-  set(reviews,'--answer',ease((quotes-.36)/.56))
+  // Use one reversible scroll timeline for the photo and the two title lines.
+  set(garden,'--garden-exit',ease((quotes-.03)/.74))
+  set(reviews,'--question',ease((quotes-.22)/.63))
+  set(reviews,'--answer',ease((quotes-.34)/.60))
   // On narrow layouts the reviews extend beyond one viewport.
   const listTop=mobile?reviews.firstElementChild!.getBoundingClientRect().top:0
   const flow=clamp(-r/Math.max(1,duration-h))

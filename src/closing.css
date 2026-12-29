@@ -192,12 +192,20 @@
  .plan-ticket{translate:0 calc((1 - var(--appear)) * 12%)}
  .garden-stories{overflow:clip}
  .showcase .closing-inner{
-  opacity:var(--window-in,1);
-
+  opacity:calc(var(--window-in,1) * (1 - var(--garden-exit,0)));
+  filter:blur(calc(var(--garden-exit,0) * 12px));
+  scale:calc(1 - var(--garden-exit,0) * .045);
  }
  .garden-invite,.comparison>.plan-link{--appear:var(--invite-in,1)}
- .testimonials h2 span{display:inline-block;opacity:var(--question,0);translate:calc((var(--question,0) - 1) * 18vw) 0}
- .testimonials h2 span:last-child{opacity:var(--answer,0);translate:calc((1 - var(--answer,0)) * 18vw) 0}
+ .testimonials h2 span{
+  --reveal:var(--question,0);
+  --from:-16vw;
+  display:inline-block;
+  opacity:var(--reveal);
+  translate:calc(var(--from) * (1 - var(--reveal)) * (1 - var(--reveal))) 0;
+  filter:blur(calc(12px * (1 - var(--reveal))));
+ }
+ .testimonials h2 span:last-child{--reveal:var(--answer,0);--from:16vw}
  .testimonials .customer{transform:translateY(calc((1 - var(--appear,1)) * 6svh))}
  @media(min-width:801px){
   .review-track{height:245svh}
