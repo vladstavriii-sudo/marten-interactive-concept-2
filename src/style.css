@@ -729,7 +729,14 @@ main > .planting-story {height:670svh;min-height:670svh;}
  filter:drop-shadow(-.45cqw .67cqw .55cqw #412c1945);
  transition:transform .5s cubic-bezier(.2,.7,.25,1);
 }
-.discovery article:first-child img {width:118%}
+.discovery article:first-child img {width:119%}
+/* The film must stay on the card: multiply needs the cream behind it. */
+.discovery article:has(.book-loop) {overflow:clip}
+.book-loop {position:relative;display:block;flex:none;height:33cqw}
+.book-loop video {
+ position:absolute;left:50%;bottom:-1.6cqw;width:44cqw;max-width:none;translate:-50% 0;mix-blend-mode:multiply;
+ transition:transform .5s cubic-bezier(.2,.7,.25,1);
+}
 .discovery h3 {font-size:3.38cqw;letter-spacing:-.035em;line-height:1.15;margin:1.9cqw 0 .8cqw}
 .discovery article p {margin-bottom:3.15cqw;font-size:2cqw}
 .discovery article button {
@@ -739,7 +746,7 @@ main > .planting-story {height:670svh;min-height:670svh;}
 }
 .discovery article+article button {background:var(--orange)}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
- .discovery article:hover img {transform:translateY(-.8cqw) rotate(-2deg) scale(1.035)}
+ .discovery article:hover :is(img,video) {transform:translateY(-.8cqw) rotate(-2deg) scale(1.035)}
 }
 .book-preview {width:min(94vw,140svh);margin:auto;padding:0;background:none;border:none;overflow:visible}
 .book-preview::backdrop {background:#24112ac9;backdrop-filter:blur(8px)}

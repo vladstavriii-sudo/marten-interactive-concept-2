@@ -13,6 +13,26 @@ const lines=[
  'spaces easier for @star everyone.'
 ];
 
+// The pages turn only while the card can be seen. The white of the film disappears through multiply.
+function BookLoop(){
+ const film=React.useRef<HTMLVideoElement>(null)
+ React.useEffect(()=>{
+  const video=film.current!,spread=video.closest<HTMLElement>('.discovery')!
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)')
+  let seen=false
+  const update=()=>{
+   if(seen&&!spread.inert&&!reduce.matches&&!document.hidden)video.play().catch(()=>{})
+   else video.pause()
+  }
+  const view=new IntersectionObserver(([entry])=>{seen=entry.isIntersecting;update()})
+  const state=new MutationObserver(update)
+  view.observe(video);state.observe(spread,{attributes:true,attributeFilter:['inert']})
+  reduce.addEventListener('change',update);document.addEventListener('visibilitychange',update)
+  return()=>{view.disconnect();state.disconnect();reduce.removeEventListener('change',update);document.removeEventListener('visibilitychange',update)}
+ },[])
+ return <span className="book-loop"><video ref={film} src="./assets/botanical-book.mp4" poster="./assets/botanical-book-poster.webp" muted loop playsInline preload="none" aria-label="Botanical book with turning pages"/></span>
+}
+
 export function Curiosity({find}:{find:()=>void}){
  const book=React.useRef<HTMLDialogElement>(null)
  const explore=()=>book.current?.showModal()
@@ -34,13 +54,13 @@ export function Curiosity({find}:{find:()=>void}){
     </div>
     <div className="discovery-grid">
      <article>
-      <img src="./assets/find-plant.svg" alt="Plant search with filters and flower photos" decoding="async"/>
+      <img src="./assets/find-plant-tablet.webp" alt="Planting tool on a tablet: plant search with filters and flower photos" decoding="async"/>
       <h3>Find a Plant</h3>
       <p>Search, filter and find the<br/>right plants for your garden.</p>
       <button className="ink-button" onClick={find}>Find A Plant <InkArrow/></button>
      </article>
      <article>
-      <img src="./assets/encyclopedia.png" alt="Open botanical guide to the meadow buttercup" decoding="async"/>
+      <BookLoop/>
       <h3>Encyclopedia</h3>
       <p>Dive into plant knowledge, characteristics and inspiring combinations.</p>
       <button className="ink-button" onClick={explore}>Open Encyclopedia <InkArrow/></button>
@@ -50,7 +70,7 @@ export function Curiosity({find}:{find:()=>void}){
   </div>
   <dialog className="book-preview" ref={book} aria-label="Plant Encyclopedia" data-lenis-prevent onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
    <button aria-label="Close encyclopedia" onClick={()=>book.current?.close()}><InkCross/></button>
-   <img src="./assets/encyclopedia.png" alt="Plant Encyclopedia — Ranunculus acris, meadow buttercup"/>
+   <img src="./assets/botanical-book.webp" alt="Plant Encyclopedia open at tulips, grape hyacinths, fritillaries and columbines"/>
   </dialog>
   <p className="about-copy">{lines.map(line=><span className="about-line" key={line}>{line.split(' ').map((word,i)=>
    <React.Fragment key={i}>{word.startsWith('@')
