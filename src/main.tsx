@@ -15,7 +15,7 @@ import GardenReveal from './GardenReveal';
 import PlantingPreview, {gardenScenes,sceneAt,storyEnd,chapters} from './PlantingPreview';
 import {PlantingArea,GardenNotes} from './PhotoLayer';
 import HeroBlur from './HeroBlur';
-import {InkArrow,InkChevron,InkDemoArrow} from './PenIcons';
+import {InkArrow,InkChevron,InkDemoArrow,LightIcon} from './PenIcons';
 import PlantingTool,{findPlants} from './PlantingTool';
 let smoothScroll:Lenis|null=null;
 
@@ -90,8 +90,7 @@ function PlantCard({index,count,onChange}:{index:number,count:number,onChange:(d
   <div className="card-head"><span>{plant.name}</span><strong>{plant.price}</strong></div>
   <div className="plant-photo">
    <img decoding="async" src={image(plant.photo)} alt="Purple Culver’s root in bloom"/>
-   <div className="plant-icons">{['Icon.svg','Icon-1.svg','Icon-2.svg'].map((icon,i)=>
-    <span key={icon}><img src={image(icon)} alt={['Sun','Partial shade','Cloud'][i]}/></span>)}</div>
+   <div className="plant-icons">{(['Sun','Partial shade','Cloud'] as const).map(name=><span key={name}><LightIcon name={name}/></span>)}</div>
   </div>
   <div className="rating" aria-label={plant.filled+' out of 12'}>
    {Array.from({length:12},(_,i)=><i key={i} className={i<plant.filled?'filled':''}/>)}

@@ -1,6 +1,5 @@
 .ink-arrow{display:block;flex:none;width:1.62em;height:auto;overflow:visible}
-:is(.ink-arrow,.ink-demo,.ink-tick) path{fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-.ink-arrow .ink-leaf{stroke-width:.8;fill:currentColor;transform-origin:9.5px 8.6px}
+:is(.ink-arrow,.ink-demo,.ink-tick) path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:butt;stroke-linejoin:miter}
 .ink-demo path{stroke-width:2.3}
 .ink-tick{display:block;flex:none}
 .book-preview .ink-tick{width:20px}
@@ -21,12 +20,10 @@
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .ink-arrow{transition:translate .5s cubic-bezier(.2,.7,.2,1)}
- .ink-arrow .ink-leaf{transform:rotate(38deg) scale(0);transition:transform .5s cubic-bezier(.3,.7,.2,1)}
  .ink-line{stroke-dasharray:1 2}
  :is(.ink-button,.promo-cta)::after{transition:clip-path .65s cubic-bezier(.3,.6,.2,1)}
  :is(.ink-button,.promo-link):is(:hover,:focus-visible){
   & .ink-arrow{translate:.16em 0}
-  & .ink-leaf{transform:none;transition-delay:.16s}
   & .ink-line{animation:ink-draw .6s cubic-bezier(.4,.1,.3,1) both}
   & .ink-tip{animation-delay:.24s;animation-duration:.42s}
  }
@@ -35,6 +32,6 @@
  .ink-button{transition:scale .2s}
  @keyframes ink-draw{from{stroke-dashoffset:1.02}to{stroke-dashoffset:0}}
 }
-@media(hover:none),(prefers-reduced-motion:reduce){.ink-arrow .ink-leaf{display:none}}
 .promo-cta-label .ink-arrow{width:1.3em}
 .promo-cta-label{gap:.4em}
+.plant-icons svg{display:block;width:100%;height:100%;fill:none;stroke:var(--green);stroke-width:1.5;stroke-linejoin:miter}
