@@ -1,0 +1,57 @@
+/* Engraved stems. Base state is hidden; the section's own class lets them grow. */
+.vine{--ink:currentColor;--leaf:#dcdec8;--shade:#35432f1c;--petal:#f3ecdb;--petal-ink:var(--ink);--core:#e6d9b8;--seed:var(--ink);overflow:visible}
+.vine path{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+.vine .v-leaf{fill:var(--leaf);stroke:none}
+.vine .v-shade{fill:var(--shade);stroke:none}
+.vine .v-petal{fill:var(--petal);stroke:var(--petal-ink)}
+.vine .v-vein{stroke:var(--petal-ink);stroke-width:.42}
+.vine .v-fine{stroke-width:.46}
+.vine .v-core{fill:var(--core);stroke:var(--seed)}
+.vine .v-seed{fill:var(--seed);stroke:none}
+.vine-discovery{--leaf:#46304f;--shade:#fff6e312;--petal:#543a5f;--core:#6b4d73}
+.vine-garden{--leaf:#d97a31;--shade:#fff6e31c;--petal:#df8743;--core:#c9631a}
+.vine-guest{--leaf:#e6e7d7;--petal:#f6f0e2}
+.vine-questions{--leaf:#e6e7d7;--petal:#f6f0e2}
+.vine .v-solid{fill:var(--ink);stroke:none}
+
+@media(prefers-reduced-motion:no-preference){
+ .vine .grow{opacity:0;transform:rotate(var(--turn)) scale(.12);transition:opacity .3s,transform .5s ease-in}
+ .vine .draw .v-line{stroke-dasharray:1 1.1;stroke-dashoffset:1.04;transition:stroke-dashoffset .45s ease-in}
+ .vine .draw :is(.v-leaf,.v-solid,.v-fine){opacity:0;transition:opacity .25s}
+ .vine .breeze{animation:breeze var(--beat) ease-in-out infinite alternate;animation-play-state:paused}
+ :is(.sprig-active,.faq-settled .in-view,.plan[data-in-view],.plant[data-up]) .vine{
+  & .grow{opacity:1;transform:none;transition:opacity calc(var(--for) * .4) var(--at) ease-out,transform var(--for) var(--at) cubic-bezier(.2,.72,.2,1)}
+  & .draw .v-line{stroke-dashoffset:0;transition:stroke-dashoffset var(--for) var(--at) cubic-bezier(.42,.12,.4,1)}
+  & .draw :is(.v-leaf,.v-solid){opacity:1;transition:opacity .5s calc(var(--at) + var(--for) * .75)}
+  & .draw .v-fine{opacity:1;transition:opacity .5s calc(var(--at) + var(--for) * var(--step,.8))}
+  & .breeze{animation-play-state:running}
+ }
+ @keyframes breeze{from{transform:rotate(calc(var(--sway) * -1))}to{transform:rotate(var(--sway))}}
+}
+
+/* Heads: a green bud folds out into an orange flower. One number, --open, drives
+   every petal and colour, so a flower costs one transition and one layer. */
+@property --open{syntax:"<number>";inherits:true;initial-value:0}
+.head{
+ --open:0;--tint:calc(var(--open) * 100%);
+ --petal:color-mix(in srgb,#f7c08a var(--tint),#cbd2a9);--petal-ink:color-mix(in srgb,#b9520f var(--tint),#4a5736);
+ --core:color-mix(in srgb,#e08a3a var(--tint),#cbd2a9);--seed:color-mix(in srgb,#7d3608 var(--tint),#4a5736)
+}
+.head[data-open]{--open:1}
+.head-peony .row-1{--petal:color-mix(in srgb,#f5b377 var(--tint),#cbd2a9)}
+.head-peony .row-2{--petal:color-mix(in srgb,#f1a460 var(--tint),#cbd2a9)}
+.head-peony .row-3{--petal:color-mix(in srgb,#ec934a var(--tint),#cbd2a9)}
+.head-daisy .row-1{--petal:color-mix(in srgb,#f4ae6d var(--tint),#cbd2a9)}
+.head-umbel{--petal:#f7f1e0;--petal-ink:#5b663f;--seed:#5b663f}
+.head .petal{
+ --fold:.05;--x:.3;--y:.62;
+ --o:clamp(0,var(--open) * 1.25 - var(--late),1);
+ transform:rotate(calc(var(--turn) * (var(--fold) + (1 - var(--fold)) * var(--o)))) scale(calc(var(--x) + (1 - var(--x)) * var(--o)),calc(var(--y) + (1 - var(--y)) * var(--o)))
+}
+.head-umbel .petal{--fold:.22;--x:.6}
+.head .heart{opacity:clamp(0,var(--open) * 2.4 - .8,1);transform:scale(calc(.3 + .7 * var(--open)))}
+.head:not(.head-cup) .sepals{opacity:clamp(0,1.4 - var(--open) * 2.4,1)}
+@media(prefers-reduced-motion:no-preference){
+ .head{transition:--open .75s cubic-bezier(.45,.05,.4,1)}
+ .head[data-open]{transition:--open 1.35s cubic-bezier(.3,.6,.3,1)}
+}

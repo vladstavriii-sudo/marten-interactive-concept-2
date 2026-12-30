@@ -1,14 +1,13 @@
 import {useEffect,useRef} from 'react'
-import guest from './botanical/guest.svg'
-import garden from './botanical/paid.svg'
+import {VineArt} from './Sprig'
 
 export function PlanStem({paid}:{paid:boolean}){
- const ref=useRef<HTMLImageElement>(null)
+ const ref=useRef<HTMLSpanElement>(null)
  useEffect(()=>{
   const plan=ref.current!.closest('.plan')!
-  const observer=new IntersectionObserver(([entry])=>plan.classList.toggle('in-view',entry.intersectionRatio>.48),{threshold:[0,.48,.5]})
+  const observer=new IntersectionObserver(([entry])=>plan.toggleAttribute('data-in-view',entry.intersectionRatio>.8),{threshold:[0,.8,.82]})
   observer.observe(plan)
-  return ()=>observer.disconnect()
+  return ()=>{observer.disconnect();plan.removeAttribute('data-in-view')}
  },[])
- return <img ref={ref} className="plan-stem" src={paid?garden:guest} alt=""/>
+ return <span ref={ref} className="plan-stem"><VineArt plant={paid?'garden':'guest'}/></span>
 }

@@ -1,5 +1,7 @@
+import {FooterGarden} from './FooterGarden'
 import {useEffect,useRef,useState} from 'react'
 import {Sprig} from './Sprig'
+import {InkPlus} from './PenIcons'
 import './page-end.css'
 
 const questions=[
@@ -12,17 +14,16 @@ const questions=[
  ["Can I change my planting design?","Your garden should feel like yours. You can explore different planting ideas and refine your design to match your vision."]
 ]
 
-const bloomBase=import.meta.env.BASE_URL+'tuindirigent/'
-function FooterBloom(){
- return <picture className="footer-bloom">
-  <source media="(prefers-reduced-motion: reduce)" srcSet={bloomBase+'footer-still.svg'}/>
-  <img src={bloomBase+'footer-bloom.svg'} loading="lazy" alt="" width="1362" height="196"/>
- </picture>
-}
-
 type Actions={jump:(id:string)=>void;demo:()=>void;find:()=>void}
 export function PageEnd({jump,demo,find}:Actions){
  const [active,setActive]=useState(0)
+ // Every question that has been opened keeps its flower on the stem.
+ const [bloomed,setBloomed]=useState([0])
+ const [grown,setGrown]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
+ function toggle(i:number){
+  setActive(active===i?-1:i)
+  setBloomed(list=>list.includes(i)?list:[...list,i])
+ }
  const faq=useRef<HTMLElement>(null)
  useEffect(()=>{
   const observer=new IntersectionObserver(([entry])=>{
@@ -38,19 +39,19 @@ export function PageEnd({jump,demo,find}:Actions){
  return <div className="page-end">
   <section id="faq" ref={faq} aria-labelledby="questions-title">
    <div className="faq-layout">
-    <h2 id="questions-title">Your Answer To<br/>Popular Questions<span>.<Sprig questions/></span></h2>
+    <h2 id="questions-title" onTransitionEnd={e=>{if((e.target as Element).matches('.head-grow'))setGrown(true)}}>Your Answer To<br/>Popular Questions<span>.<Sprig questions open={grown?bloomed.join():''}/></span></h2>
     <div className="questions">
      {questions.map(([label,answer],i)=><div className="question" key={label}>
-      <h3><button aria-expanded={active===i} aria-controls={'answer-'+i} onClick={()=>setActive(active===i?-1:i)}>{label}<i aria-hidden="true"/></button></h3>
+      <h3><button aria-expanded={active===i} aria-controls={'answer-'+i} onClick={()=>toggle(i)}>{label}<i aria-hidden="true"><InkPlus/></i></button></h3>
       <div id={'answer-'+i} className="answer" aria-hidden={active!==i}><div><p>{answer}</p></div></div>
      </div>)}
     </div>
    </div>
   </section>
   <footer>
-   <div className="footer-main">
-    <h2>Let your garden<br/>tell its story<span>.</span></h2>
-    <FooterBloom/>
+   <div className="footer-stage"><div className="footer-main">
+    <h2>Let your garden<br/>tell its story.</h2>
+    <FooterGarden/>
     <nav aria-label="Footer">
      <div><h3>Explore</h3>
       <button onClick={demo}>Planting tool</button>
@@ -65,6 +66,7 @@ export function PageEnd({jump,demo,find}:Actions){
     <span>© Tuindirigent 2026</span>
     <span><a href="https://www.tuindirigent.nl/privacy-policy">Privacy policy</a> · <a href="https://www.tuindirigent.nl/voorwaarden">Terms</a></span>
     <button onClick={()=>jump('home')}>Back to top ↑</button>
+   </div>
    </div>
   </footer>
  </div>

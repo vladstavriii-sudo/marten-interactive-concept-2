@@ -12,8 +12,20 @@ export const beds=[
  'M182 258 C176 240 184 224 204 214 C224 206 242 198 256 189 Q266 182 280 176 C268 185 254 197 246 210 C234 228 222 244 204 250 Q192 254 182 258Z',
  'M200 291 C232 280 260 254 287 216 C298 202 310 192 321 184 Q318 178 313 175 C344 171 372 178 392 191 C416 208 434 234 439 262 Q441 282 434 304 Q300 334 200 291Z',
  'M30 241 C36 226 58 213 84 209 C100 207 108 213 101 223 C88 236 56 249 30 241Z',
- 'M280 150 C304 147 330 157 352 172 C334 177 304 173 290 165 C298 159 292 156 280 154Z'
+ 'M267.4 153 C271 150.9 277 149.9 283 149.3 C306 147.8 331 157 352 172 C344 173.8 335 174.2 328 173 C316 169.8 303 167.6 295 165.2 Q290.4 164 289.7 161.8 C291.6 161.4 292.2 160.4 291 159.3 C286 156.2 275 156.4 267.4 153Z'
 ]
+// The house border measures 8 x 2.1 m. These two convert between metres on the
+// ground (u from the house edge, v from the near end) and the photo.
+export const plot={long:8,wide:2.1}
+const horizon=110.5,near=1/(182-horizon),far=1/(150-horizon)
+const edgeAt=(y:number)=>190-(y-150)*51/32,widthAt=(y:number)=>36*(y-horizon)*far
+export const onSite=(u:number,v:number):Pt=>{const y=horizon+1/lerp(near,far,v/plot.long);return [edgeAt(y)+u/plot.wide*widthAt(y),y]}
+const metres=([x,y]:Pt):Pt=>[(x-edgeAt(y))/widthAt(y)*plot.wide,(1/(y-horizon)-near)/(far-near)*plot.long]
+// The same border seen from above, fitted to its overall size.
+const fromAbove=():Pt[]=>{
+ const p=flatten(beds[0]).map(metres),u=Math.max(...p.map(q=>q[0])),v=Math.max(...p.map(q=>q[1]))
+ return p.map(q=>[Math.max(0,q[0])/u*plot.wide,Math.max(0,q[1])/v*plot.long])
+}
 // Nodes and outlines start at the same moment on the photo and on the tablet.
 export const bedStart=(i:number)=>1.15+i*.28
 export const trace=(d:string,m:Matrix)=>{
@@ -227,39 +239,41 @@ export function symbol(x:number,y:number,r:number,kind:number,from:number,seed:n
  }
  return part('grow',from,.5,[[wash,'white'],[ink,'ink',.85],[fine,'fine']],[x,y],-50)
 }
-const px=68,py=122,pw=500,ph=156
+const px=68,py=132,pw=500,ph=pw/plot.long*plot.wide
 const planParts:Part[]=[]
 const planPins:Pin[]=[]
 function plan():Part[]{
- const out=planParts,m=pw/8
- const edge=new Pen,double=new Pen,grid=new Pen,paving=new Pen,dims=new Pen,ticks=new Pen
- edge.poly([[px,py],[px+pw,py],[px+pw,py+ph],[px,py+ph]],true)
- double.poly([[px-4,py-4],[px+pw+4,py-4],[px+pw+4,py+ph+4],[px-4,py+ph+4]],true)
+ const out=planParts,m=pw/plot.long
+ // House side at the bottom, far end on the left.
+ const bed=fromAbove().map(([u,v]):Pt=>[px+pw-v*m,py+ph-u*m])
+ const edge=new Pen,grid=new Pen,paving=new Pen,dims=new Pen,ticks=new Pen
+ edge.poly(bed,true)
+ grid.poly([[px,py],[px+pw,py],[px+pw,py+ph],[px,py+ph]],true)
  for(const i of range(7))grid.M(px+(i+1)*m,py).L(px+(i+1)*m,py+ph)
- for(const i of range(2))grid.M(px,py+(i+1)*m).L(px+pw,py+(i+1)*m)
+ for(const i of range(2))grid.M(px,py+ph-(i+1)*m).L(px+pw,py+ph-(i+1)*m)
  for(let x=px-4;x<px+pw+4;x+=7)paving.M(x,py+ph+12).L(x+7,py+ph+4)
  paving.M(px-4,py+ph+12).L(px+pw+4,py+ph+12)
  dims.M(px,py-30).L(px+pw/2-32,py-30).M(px+pw,py-30).L(px+pw/2+32,py-30).M(px-30,py).L(px-30,py+ph/2-28).M(px-30,py+ph).L(px-30,py+ph/2+28)
  ticks.M(px,py-8).L(px,py-38).M(px+pw,py-8).L(px+pw,py-38).M(px-5,py-25).L(px+5,py-35).M(px+pw-5,py-25).L(px+pw+5,py-35)
  ticks.M(px-8,py).L(px-38,py).M(px-8,py+ph).L(px-38,py+ph).M(px-35,py+5).L(px-25,py-5).M(px-35,py+ph+5).L(px-25,py+ph-5)
- out.push(part('draw',0,.8,[[edge,'ink',1.5]]),part('draw',.25,.7,[[double,'ink',.6]]),part('draw',.45,.6,[[grid,'soft',.5]]),part('draw',.6,.5,[[paving,'soft']]),
+ out.push(part('draw',0,.8,[[edge,'ink',1.5]]),part('draw',.45,.6,[[grid,'soft',.5]]),part('draw',.6,.5,[[paving,'soft']]),
   part('draw',.75,.6,[[dims,'accent',1.2]]),part('draw',1.05,.3,[[ticks,'accent',1.2]]))
  const text=(value:string,x:number,y:number,from:number,size=19,rotate=0,anchor:'start'|'middle'|'end'='middle'):Part=>({mode:'fade',from,to:from+.35,strokes:[],text:{x,y,value,size,rotate,anchor}})
- out.push(text('8.0 m',px+pw/2,py-24,1.1),text('2.5 m',px-24,py+ph/2,1.2,19,-90))
+ out.push(text('8.0 m',px+pw/2,py-24,1.1),text('2.1 m',px-24,py+ph/2,1.2,19,-90))
  // Large structure plants first, then drifts of smaller groups.
  const r=random(91),set:{x:number;y:number;r:number;k:number}[]=[]
  const add=(x:number,y:number,rad:number,k:number)=>{
-  if(x-rad<px+2||x+rad>px+pw-2||y-rad<py+2||y+rad>py+ph-2||set.some(c=>Math.hypot(c.x-x,c.y-y)<c.r+rad-.6))return false
+  if(range(16).some(i=>!inside(toward([x,y],i*22.5,rad+1.5),bed))||set.some(c=>Math.hypot(c.x-x,c.y-y)<c.r+rad-.6))return false
   return set.push({x,y,r:rad,k})>0
  }
- for(const [x,y,rad] of [[.075,.27,29],[.33,.3,25],[.56,.68,30],[.79,.28,28],[.94,.72,23]])add(px+x*pw,py+y*ph,rad,0)
+ for(const [x,y,rad] of [[.13,.3,27],[.32,.6,21],[.53,.66,25],[.75,.3,28],[.92,.68,20]])add(px+x*pw,py+y*ph,rad,0)
  // kind, radius, count, centre and size of the drift.
  for(const [k,rad,count,cx,cy,sx,sy] of [[2,16.5,7,.2,.62,.12,.4],[2,15.5,6,.66,.24,.1,.26],[1,12.5,9,.43,.62,.09,.4],[1,12,8,.87,.36,.11,.4],[4,9,16,.31,.86,.16,.14],[4,9,17,.74,.7,.12,.32],[4,8.5,9,.2,.14,.1,.14],[3,7,26,.47,.16,.1,.18],[3,7,22,.05,.75,.05,.3],[3,7,16,.92,.9,.08,.12],[3,5.4,60,.5,.5,.5,.5]]){
   let n=0
   for(let q=0;q<1200&&n<count;q++)if(add(px+(cx+r(-sx,sx))*pw,py+(cy+r(-sy,sy))*ph,rad+r(-.7,.7),k))n++
  }
  const fill=new Pen
- for(const i of range(260)){void i;const x=r(px+4,px+pw-4),y=r(py+4,py+ph-4);if(set.every(c=>Math.hypot(c.x-x,c.y-y)>c.r+1.6))fill.oval(x,y,.5)}
+ for(const i of range(260)){void i;const x=r(px+4,px+pw-4),y=r(py+4,py+ph-4);if(inside([x,y],bed)&&set.every(c=>Math.hypot(c.x-x,c.y-y)>c.r+1.6))fill.oval(x,y,.5)}
  set.forEach((c,i)=>out.push(symbol(c.x,c.y,c.r,c.k,1.3+(c.x-px)/pw*1.35+(c.r<8?.35:0),i)))
  out.push(part('fade',2.6,.5,[[fill,'soft']]))
  // Key: symbol and quantity, scale bar, area.
@@ -268,7 +282,7 @@ function plan():Part[]{
  const bar=new Pen,dark=new Pen,bx=px+pw-m*2,by=py+ph+56
  bar.poly([[bx,by],[bx+2*m,by],[bx+2*m,by+5],[bx,by+5]],true).M(bx+m,by).L(bx+m,by+5)
  dark.poly([[bx,by],[bx+m/2,by],[bx+m/2,by+5],[bx,by+5]],true).poly([[bx+m,by],[bx+m*1.5,by],[bx+m*1.5,by+5],[bx+m,by+5]],true)
- out.push(part('fade',2.4,.4,[[bar,'ink',.8],[dark,'solid']]),text('20 m²',px+pw,py+ph+46,2.4,26,0,'end'))
+ out.push(part('fade',2.4,.4,[[bar,'ink',.8],[dark,'solid']]),text('16.8 m²',px+pw,py+ph+46,2.4,21,0,'end'))
  const near=(k:number,fx:number)=>set.filter(c=>c.k===k).sort((a,b)=>Math.abs(a.x-px-fx*pw)-Math.abs(b.x-px-fx*pw))[0]
  for(const [k,x,title,detail] of [[2,.2,'Grass group','Largest circles sit at the back for height'],[1,.45,'Flowering group','Five to nine plants per drift'],[4,.78,'Lavender edge','30 cm spacing along the path']] as [number,number,string,string][]){const c=near(k,x);planPins.push({x:c.x,y:c.y,title,detail})}
  return out
@@ -289,16 +303,6 @@ export function sign(kind:Trait,x:number,y:number,on:boolean,from:number,ring=fa
  return part('grow',from,.35,[[edge,'accent',1.3],[ink,'ink',1],[solid,'solid']],[x,y])
 }
 const traits=(x:number,from:number,purple:boolean,low:boolean):Part[]=>[sign('sun',x-24,351,true,from),sign('colour',x,351,purple,from+.08),sign('height',x+24,351,low,from+.16)]
-function criteria():Part[]{
- const out:Part[]=[],line=new Pen,rule=new Pen,ticks=new Pen,top=101
- // Height limit: allium crossed it, these three stay under.
- line.M(26,top).L(574,top);rule.M(26,PLATE).L(26,top).M(21,top+5).L(31,top-5).M(21,PLATE+5).L(31,PLATE-5)
- for(const i of range(5))ticks.M(26,PLATE-(i+1)*(PLATE-top)/6).L(i===2?36:32,PLATE-(i+1)*(PLATE-top)/6)
- out.push(part('draw',.1,.8,[[line,'accent',1.4]]),part('draw',.1,.7,[[rule,'accent',1.2],[ticks,'accent',.9]]))
- for(const [i,[k,value,x]] of ([['sun','Full sun',62],['colour','Purple',262],['height','Under 60 cm',428]] as [Trait,string,number][]).entries())
-  out.push(sign(k,x,83,true,.35+i*.2,true),{mode:'fade',from:.45+i*.2,to:.8+i*.2,strokes:[],text:{x:x+19,y:89,value,size:18,anchor:'start'}})
- return out
-}
 let cache:Layer[]|undefined
 // Built once, on first use.
 export function layers():Layer[]{
@@ -309,14 +313,12 @@ export function layers():Layer[]{
   {id:'contour',states:[1,2,3,4,5],parts:contour},
   ...range(4).map(i=>({id:'design-'+(i+1),states:[i+2],parts:border(i)})),
   {id:'plan',states:[6],parts:plan()},
-  {id:'plate',states:[7,8],parts:[ground(0),...plants.lavender(place(104,PLATE,.98),0),label('Lavender',104,.7),...traits(104,.85,true,true)]},
-  {id:'plate-a',states:[7],parts:[...plants.allium(place(300,PLATE-9,.93),.2),...plants.daisy(place(496,PLATE,1.04),.4),label('Allium',300,.9),...traits(300,1.05,true,false),label('Daisy',496,1.1),...traits(496,1.25,false,true)]},
-  {id:'plate-b',states:[8],parts:[...criteria(),...plants.catmint(place(300,PLATE,1.02),.7),...plants.salvia(place(496,PLATE,1),.95),label('Catmint',300,1.3),...traits(300,1.45,true,true),label('Salvia',496,1.5),...traits(496,1.65,true,true)]}
+  {id:'plate',states:[7],parts:[ground(0),...plants.lavender(place(104,PLATE,.98),0),...plants.miscanthus(place(300,PLATE,.98),.2),...plants.pennisetum(place(496,PLATE,1.02),.4),
+   label('Lavender',104,.7),...traits(104,.85,true,true),label('Miscanthus',300,.9),...traits(300,1.05,false,false),label('Pennisetum',496,1.1),...traits(496,1.25,false,false)]}
  ]
 }
 export function pins(index:number):Pin[]{
  layers()
- const lavender={x:104,y:204,title:'Lavender',detail:'Full sun · purple · 50 cm'}
  const v=(x:number,y:number,title:string,detail:string):Pin=>{const p=apply(gardenView,[x,y]);return {x:p[0],y:p[1],title,detail}}
  return [
   [],[],
@@ -325,7 +327,6 @@ export function pins(index:number):Pin[]{
   [v(371,172,'Purple allium','Drumstick heads · repeat rhythm'),v(330,250,'Lavender','Low, fragrant edging')],
   [v(360,206,'Ornamental grass','Fine plumes · natural drift'),v(280,270,'Shade foliage','Broad leaves · ground cover')],
   planPins,
-  [lavender,{x:300,y:178,title:'Allium',detail:'Full sun · purple · 90 cm'},{x:492,y:172,title:'Daisy',detail:'Full sun · white · 50 cm'}],
-  [lavender,{x:301,y:190,title:'Catmint',detail:'Full sun · purple · 45 cm'},{x:496,y:204,title:'Salvia',detail:'Full sun · violet · 55 cm'}]
+  [{x:104,y:204,title:'Lavender',detail:'Full sun · purple · 50 cm'},{x:300,y:200,title:'Miscanthus',detail:'Full sun · silver plumes · 150 cm'},{x:496,y:206,title:'Pennisetum',detail:'Full sun · soft plumes · 80 cm'}]
  ][index]
 }

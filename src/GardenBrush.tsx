@@ -53,16 +53,66 @@ function brushGrid(w:number,h:number){
  return {stamp,render}
 }
 
-const loop="M60 26 C76 10 84 6 94 6 A20 20 0 1 1 94 46 C83 46 75 40 60 26 C45 12 37 6 26 6 A20 20 0 1 0 26 46 C36 46 44 42 60 26"
+// One label. It rests on the photo as an invitation, then rides beside the mouse.
 function GardenHint(){
- return <span className="garden-hint" aria-hidden="true">
-  <svg width="120" height="52" viewBox="0 0 120 52" fill="none">
-   <path d={loop} stroke="currentColor" opacity=".48" strokeDasharray="2 4" strokeLinecap="round"/>
-   <path className="brush-trail" d={loop} pathLength="100" stroke="#ff9039" strokeWidth="2" strokeLinecap="round" strokeDasharray="24 76"/>
-   <path className="brush-pointer" style={{offsetPath:`path("${loop}")`}} d="M0 0 L2.8 18 L7 12.5 L12 18.5 L14.5 16.4 L9.5 10.4 L16.5 9 Z" fill="#fff9e8" stroke="#35432f" strokeLinejoin="round"/>
-  </svg>
-  <span className="move-tip">Move your cursor to see the original garden</span>
-  <span className="swipe-tip">Swipe sideways to see the original garden</span>
+ const label=React.useRef<HTMLSpanElement>(null)
+ React.useEffect(()=>{
+  const el=label.current!
+  const photo=el.parentElement!,panel=el.closest('.comparison')!
+  const layer=photo.querySelector('canvas')!
+  let mouse:{x:number,y:number}|undefined
+  let at:{x:number,y:number}|undefined
+  let frame=0,before=0,idle=0
+  function target(){
+   const w=photo.clientWidth,h=photo.clientHeight
+   if(!mouse)return {x:(w-el.offsetWidth)/2,y:h*.62}
+   const rect=photo.getBoundingClientRect()
+   return {
+    x:Math.max(12,Math.min(w-el.offsetWidth-12,mouse.x-rect.left+18)),
+    y:Math.max(12,Math.min(h-el.offsetHeight-12,mouse.y-rect.top+20))
+   }
+  }
+  function place(){el.style.transform=`translate(${at!.x}px,${at!.y}px)`}
+  function move(now:number){
+   const goal=target(),dt=Math.min(50,now-before)
+   before=now
+   at??=goal
+   // Quick beside the mouse, slower on the way back to rest.
+   const ease=1-Math.exp(-dt/(mouse?75:210))
+   at={x:at.x+(goal.x-at.x)*ease,y:at.y+(goal.y-at.y)*ease}
+   place()
+   const near=Math.hypot(goal.x-at.x,goal.y-at.y)<.1
+   frame=near&&!mouse?0:requestAnimationFrame(move)
+  }
+  function wake(){if(!frame){before=performance.now();frame=requestAnimationFrame(move)}}
+  function follow(e:PointerEvent){
+   if(e.pointerType==='touch'||!panel.hasAttribute('data-ready')||(!e.movementX&&!e.movementY))return
+   mouse={x:e.clientX,y:e.clientY}
+   el.setAttribute('data-following','')
+   // Once the mouse stops, the old garden fades and the label goes home.
+   clearTimeout(idle)
+   idle=window.setTimeout(leave,1500)
+   wake()
+  }
+  function leave(){clearTimeout(idle);mouse=undefined;el.removeAttribute('data-following');wake()}
+  // Size changes come from the window and from the label folding its first words.
+  const sizes=new ResizeObserver(()=>{if(!mouse&&!frame){at=target();place()}})
+  sizes.observe(photo);sizes.observe(el)
+  layer.addEventListener('pointermove',follow)
+  layer.addEventListener('pointerleave',leave)
+  return ()=>{
+   sizes.disconnect()
+   clearTimeout(idle)
+   layer.removeEventListener('pointermove',follow)
+   layer.removeEventListener('pointerleave',leave)
+   cancelAnimationFrame(frame)
+  }
+ },[])
+ return <span ref={label} className="garden-hint" aria-hidden="true">
+  <span className="hint-plate">
+   <span className="hint-invite"><span className="move-tip">Hover to see&nbsp;</span><span className="swipe-tip">Swipe to see&nbsp;</span></span>
+   <span>before</span>
+  </span>
  </span>
 }
 export function GardenBrush(){
@@ -75,7 +125,7 @@ export function GardenBrush(){
    panel.removeAttribute('data-ready')
    panel.removeAttribute('data-explored')
    if(!panel.hasAttribute('data-settled'))return
-   // Allow the hint to fade in and remain legible before accepting input.
+   // Allow the label to fade in and be read before accepting input.
    timer=window.setTimeout(()=>panel.setAttribute('data-ready',''),900)
   }
   const observer=new MutationObserver(sync)
@@ -92,6 +142,14 @@ export function GardenBrush(){
   let grid:ReturnType<typeof brushGrid>|undefined
   let last:{x:number,y:number,t:number}|undefined
   let frame=0
+  function fit(){
+   const rect=layer.getBoundingClientRect()
+   const w=Math.min(1600,Math.round(rect.width*devicePixelRatio))
+   const h=Math.round(w*rect.height/rect.width)
+   if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;grid=undefined;last=undefined}
+   grid??=brushGrid(w,h)
+   return {rect,w,h}
+  }
   function draw(now:number){
    frame=0
    const {width:w,height:h}=layer
@@ -117,25 +175,22 @@ export function GardenBrush(){
    }
   }
   function paint(e:PointerEvent){
-   if(!panel.hasAttribute('data-ready')||!img.naturalWidth||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+   if(!panel.hasAttribute('data-ready'))return
+   if(!img.naturalWidth||matchMedia('(prefers-reduced-motion: reduce)').matches)return
    if(e.pointerType==='touch'){
     if(!touchStart)return
     const dx=Math.abs(e.clientX-touchStart.x),dy=Math.abs(e.clientY-touchStart.y)
     if(dx<8||dx<=dy)return
    }else if(!e.movementX&&!e.movementY)return
-   if(!panel.hasAttribute('data-explored'))panel.setAttribute('data-explored','')
-   const rect=layer.getBoundingClientRect()
-   const w=Math.min(1600,Math.round(rect.width*devicePixelRatio))
-   const h=Math.round(w*rect.height/rect.width)
-   if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;grid=undefined;last=undefined}
-   grid??=brushGrid(w,h)
+   if(e.pointerType==='touch')panel.setAttribute('data-explored','')
+   const {rect,w,h}=fit()
    const x=(e.clientX-rect.left)*w/rect.width,y=(e.clientY-rect.top)*h/rect.height,t=performance.now()
    if(last&&t-last.t<130){
     const steps=Math.min(20,Math.ceil(Math.hypot(x-last.x,y-last.y)/(h*.07)))
     if(!steps)return
-    for(let i=1;i<steps;i++)grid.stamp(last.x+(x-last.x)*i/steps,last.y+(y-last.y)*i/steps,t)
+    for(let i=1;i<steps;i++)grid!.stamp(last.x+(x-last.x)*i/steps,last.y+(y-last.y)*i/steps,t)
    }
-   grid.stamp(x,y,t)
+   grid!.stamp(x,y,t)
    last={x,y,t}
    if(!frame)frame=requestAnimationFrame(draw)
   }

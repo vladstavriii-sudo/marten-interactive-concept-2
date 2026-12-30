@@ -31,9 +31,11 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
   const exit=clamp(1-faqTop/h)
   const paperIn=ease((exit-.18)/.59)
   const enter=clamp(1-y/h),grow=clamp(1-g/h),quotes=clamp(1-r/h)
-  // Keep the shadows legible over the purple and forest-green cloth.
-  const dark=ease((3.7-y/h)/.9)
-  if(shadow)set(shadow,'--canopy',.185+.13*(dark*(1-ease(enter))+ease(grow)*(1-paperIn)))
+  // Leaf shadows fall on paper only: hide them wherever the green sheet covers it.
+  if(shadow&&!reduce){
+   set(shadow,'--green-line',104-108*grow,'%')
+   set(shadow,'--past-green',paperIn)
+  }
   const photoFrame=ease((grow-.71)/.27)*(1-ease(quotes/.27))
   const settled=reduce ? g<h*.35 && r>h*.65 : g<=1 && r>=h-1
   if(settled!==comparison.hasAttribute('data-settled'))comparison.toggleAttribute('data-settled',settled)
@@ -67,18 +69,27 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
   const leave=pinned?exit:0
   set(ending,'--faq-lift',pinned?-clamp(faqTop/h)*h:0,'px')
   set(ending,'--paper-in',pinned?paperIn:1)
-  set(ending,'--faq-in',pinned?ease((exit-.62)/.37):1)
+  set(ending,'--faq-in',pinned?ease((exit-.38)/.46):1)
   ending.inert=pinned&&exit<.65
   ending.classList.toggle('paper-ready',!pinned||exit>.65)
+  // The stem waits until the heading, and its full stop, can be seen.
+  ending.classList.toggle('faq-settled',!pinned||exit>.8)
   const spread=ease(leave/.52)
   set(reviews,'--spread',spread*16,'vw')
   letters.forEach((line,side)=>line.forEach((letter,i)=>{
    const order=(side?line.length-1-i:i)/(line.length-1)
    set(letter,'--turn-out',ease((leave-order*.19)/.32))
   }))
-  const cardExit=ease(leave/.42)
+  const cardExit=ease(leave/.56)
   set(reviews,'--exit-haze',cardExit*8,'px')
-  if(!mobile && r>h) return photoFrame
+  // The sticky track overlaps the garden before the first card is positioned.
+  // Hide stale positions on large reverse jumps as well as on initial load.
+  const cardEntry=ease((quotes-.86)/.14)
+  const showCards=mobile || (cardEntry>0 && cardExit<1)
+  if(!showCards){
+   reviews.removeAttribute('data-cards-ready')
+   return photoFrame
+  }
   // Art-directed positions: a staggered pair, a three-card cluster, then a central finish.
   const heights=mobile?[]:Array.from(cards,card=>card.offsetHeight)
   const tops=[0,(heights[0]??0)*.71]
@@ -102,11 +113,12 @@ export function closingMotion(shadow:HTMLElement|null,reduce:boolean){
    const distance=center<.32?ease((.32-center)/.30):ease((center-.87)/.30)
    set(card,'--travel',(center-.5-cardExit*.16)*h,'px')
    set(card,'--haze',distance*5+cardExit*8,'px')
-   const opacity=ease((quotes-.86)/.14)*(1-distance)*(1-cardExit)
+   const opacity=cardEntry*(1-distance)*(1-cardExit)
    set(card,'--appear',opacity)
    const hit=opacity>.5?'auto':'none'
    if(card.style.getPropertyValue('--review-hit')!==hit)card.style.setProperty('--review-hit',hit)
   })
+  reviews.toggleAttribute('data-cards-ready',true)
   return photoFrame
  }
 }

@@ -13,12 +13,12 @@
 .tone-node {stroke:#de6c18;stroke-width:1.4;fill:#faf7ec}
 .story-garden .open {fill:none}
 .field-drawing text {fill:#282a25;stroke:none;font-family:Cheroly,Baskerville,Georgia,serif}
-.field-drawing text.tone-soft {fill:#6f6f63;font-family:Georgia,serif}
-.specimen-pin {top:auto;width:max(26px,6cqw);height:max(26px,6cqw);background:none;font:2.8cqw/1 Arial,sans-serif;animation:field-fade .3s both}
+.field-drawing text.tone-soft {fill:#6f6f63;font-family:Cheroly,Georgia,serif}
+.specimen-pin {top:auto;width:max(26px,6cqw);height:max(26px,6cqw);background:none;font:2.8cqw/1 Cheroly,Georgia,serif;animation:field-fade .3s both}
 .specimen-pin span {display:grid;place-items:center;width:max(10px,2.5cqw);height:max(10px,2.5cqw);border-radius:50%;color:#faf7ec;background:#de6c18;box-shadow:0 0 0 .4cqw #faf7ec;transition:transform .25s}
 .specimen-pin[aria-expanded=true] {rotate:none}
 .specimen-pin[aria-expanded=true] span {transform:rotate(45deg) scale(1.15)}
-.specimen-note {width:44%;text-wrap:balance;top:auto;padding:2.6cqw 3cqw;color:#282a25;background:#faf7ecc4;font:max(11px,3cqw)/1.25 Georgia,serif;animation:note-in .28s cubic-bezier(.2,.8,.2,1) both}
+.specimen-note {width:44%;text-wrap:balance;top:auto;padding:2.6cqw 3cqw;color:#282a25;background:#faf7ecc4;font:max(11px,3cqw)/1.25 Cheroly,Georgia,serif;animation:note-in .28s cubic-bezier(.2,.8,.2,1) both}
 .specimen-note strong {font:max(14px,4.4cqw)/1.15 Cheroly,Georgia,serif}
 @keyframes note-in {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 
@@ -29,7 +29,7 @@
 .planting-area {fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round}
 .planting-area .tone-accent {stroke:#f58a3c}
 .photo-tags text {font:7px/1 Cheroly,Georgia,serif;text-anchor:middle;fill:#faf7ec;stroke:#1f211cb3;stroke-width:1.3;paint-order:stroke;opacity:0;transition:opacity .4s}
-.photo-tags .big {font-size:15px;stroke:#1f211c73;stroke-width:1}
+.photo-tags .big {font-size:8px;stroke:#1f211c73;stroke-width:.9}
 .photo-tags.active text {opacity:1}
 .story-garden button {-webkit-tap-highlight-color:transparent}
 .garden-pin {padding:0;width:48px;height:48px;animation:none}
@@ -52,7 +52,7 @@
 .garden-pin[aria-expanded=true] .pin-note {transform:none;transition-delay:.08s}
 .note-art {display:block;height:112px;border-radius:0 16px;background:#faf7ec;overflow:hidden}
 .note-art svg {display:block;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.note-text {display:block;font:14px/1.36 Georgia,serif}
+.note-text {display:block;font:14px/1.36 Cheroly,Georgia,serif}
 .note-text>span {display:block}
 .pin-note strong {font:21px/1.08 Cheroly,Georgia,serif;margin-bottom:6px}
 .note-text .note-facts {display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:9px;font:13px/1 Cheroly,Georgia,serif}

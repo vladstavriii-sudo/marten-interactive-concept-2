@@ -1,15 +1,16 @@
 import type {createCardSwing} from './cardSwing';
 import React from 'react';
 import {Sprig} from './Sprig';
+import {InkArrow,InkCross,Signature} from './PenIcons';
 
 const lines=[
- 'At Tuindirigent, we @gold believe',
+ 'At Tuindirigent, we @dahlia believe',
  'everyone deserves a garden that',
  'thrives. We bring together botanical',
- 'knowledge, @daisy professional design',
+ 'knowledge, @viola professional design',
  'and intelligent technology to make',
  'creating beautiful, personal outdoor',
- 'spaces easier for @blue everyone.'
+ 'spaces easier for @star everyone.'
 ];
 
 export function Curiosity({find}:{find:()=>void}){
@@ -21,8 +22,8 @@ export function Curiosity({find}:{find:()=>void}){
    <h3>Let Your<br/>Curiosity Grow.</h3>
    <p>Discover new favourites and learn what makes each plant unique.</p>
    <div className="curiosity-buttons">
-    <button onClick={find}>Find A Plant <span>⟶</span></button>
-    <button onClick={explore}>Open Encyclopedia <span>⟶</span></button>
+    <button className="ink-button" onClick={find}>Find A Plant <InkArrow/></button>
+    <button className="ink-button" onClick={explore}>Open Encyclopedia <InkArrow/></button>
    </div>
   </div>
   <div className="discovery" role="region" aria-labelledby="discovery-title">
@@ -33,28 +34,28 @@ export function Curiosity({find}:{find:()=>void}){
     </div>
     <div className="discovery-grid">
      <article>
-      <img src="./assets/find-plant.png" alt="Plant search with filters and flower photos" decoding="async"/>
+      <img src="./assets/find-plant.svg" alt="Plant search with filters and flower photos" decoding="async"/>
       <h3>Find a Plant</h3>
       <p>Search, filter and find the<br/>right plants for your garden.</p>
-      <button onClick={find}>Find A Plant <span aria-hidden="true">⟶</span></button>
+      <button className="ink-button" onClick={find}>Find A Plant <InkArrow/></button>
      </article>
      <article>
       <img src="./assets/encyclopedia.png" alt="Open botanical guide to the meadow buttercup" decoding="async"/>
       <h3>Encyclopedia</h3>
       <p>Dive into plant knowledge, characteristics and inspiring combinations.</p>
-      <button onClick={explore}>Open Encyclopedia <span aria-hidden="true">⟶</span></button>
+      <button className="ink-button" onClick={explore}>Open Encyclopedia <InkArrow/></button>
      </article>
     </div>
    </div>
   </div>
   <dialog className="book-preview" ref={book} aria-label="Plant Encyclopedia" data-lenis-prevent onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close()}}>
-   <button aria-label="Close encyclopedia" onClick={()=>book.current?.close()}>×</button>
+   <button aria-label="Close encyclopedia" onClick={()=>book.current?.close()}><InkCross/></button>
    <img src="./assets/encyclopedia.png" alt="Plant Encyclopedia — Ranunculus acris, meadow buttercup"/>
   </dialog>
   <p className="about-copy">{lines.map(line=><span className="about-line" key={line}>{line.split(' ').map((word,i)=>
    <React.Fragment key={i}>{word.startsWith('@')
-    ?<span className="bloom" aria-hidden="true"><img src={'./assets/'+word.slice(1)+'.png'} alt=""/></span>
-    :<span className="read-word">{word}</span>}{' '}</React.Fragment>)}</span>)}<span className="signature">— Marten Nijboer</span></p>
+    ?<span className="bloom" aria-hidden="true"><img src={'./assets/bloom-'+word.slice(1)+'.png'} alt=""/></span>
+    :<span className="read-word">{word}</span>}{' '}</React.Fragment>)}</span>)}<Signature/></p>
  </section>
 }
 
@@ -130,14 +131,15 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  set('rope-opacity',ease(reveal*3))
  set('expand',expand);
  set('face',1-ease((expand-.015)/.29));
- const tools=reduce?1:ease((expand-.72)/.28)*(1-ease(about/.65))
+ const tools=reduce?1:ease((expand-(mobile?.72:.3))/(mobile?.28:.36))*(1-ease(about/.65))
  set('tools',tools)
  set('about',about)
- set('signed',reduce?1:ease((read-.87)/.13))
+ // The signature is written over the whole reading, and finishes with the last word.
+ set('signed',reduce?1:clamp((read-.03)/.95))
  set('copy',reduce?1:ease((about-.42)/.58))
  const discovery=section.querySelector<HTMLElement>('.discovery')!
  // Keep the illustration in bloom during the fade into About.
- discovery.classList.toggle('sprig-active',reduce||expand>.72)
+ discovery.classList.toggle('sprig-active',reduce||expand>(mobile?.72:.42))
  if(discovery.inert!==(tools<.88))discovery.inert=tools<.88
  header?.style.setProperty('--tools-frame',String(expand*(1-about)))
  set('headings',1-ease(expand/.39));
@@ -176,6 +178,13 @@ export function updateCollection(section:HTMLElement,rail:HTMLElement,reduce:boo
  set('origin-y',(y*(1-expand)+inset*expand)+'px');
  set('panel-w',width+(w-2*inset-width)*expand+'px');
  set('panel-h',width*1.43+(h-2*inset-width*1.43)*expand+'px');
+ // Lay the spread out once at its final size and grow it with the cloth.
+ if(!mobile){
+  const panel=width+(w-2*inset-width)*expand
+  set('spread-w',Math.max(w-64,panel)+'px')
+  set('spread-h',Math.max(h-64,h-2*inset)+'px')
+  set('spread-scale',Math.min(1,panel/(w-64)))
+ }
 
  const face=section.querySelector<HTMLElement>('.curiosity-face')!;
  face.inert=!reduce&&(expand>.05||x>w+width*.3);

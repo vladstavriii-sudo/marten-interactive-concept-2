@@ -29,7 +29,7 @@ function stem(m:Matrix,axis:Axis,w0:number,w1:number,from:number,dur:number,shad
  const side=(s:number)=>range(7).map(i=>offset(axis,i/6,s*lerp(w0,w1,i/6)))
  outline.smooth(side(-1));outline.smooth(side(1))
  if(shade)for(let i=0;i<22;i++){const t=.03+i/23;fine.M(...offset(axis,t,lerp(w0,w1,t))).L(...offset(axis,t+.012,lerp(w0,w1,t)*.05))}
- return part('draw',from,dur,[[new Pen(m).poly([...side(-1),...side(1).reverse()],true),'white'],[outline,'ink'],[fine,'fine']])
+ return part('draw',from,dur,[[new Pen(m).poly([...side(-1),...side(1).reverse()],true),'white'],[outline,'ink',undefined,true],[fine,'fine']])
 }
 function roots(m:Matrix,seed:number,n:number,long:number,spread:number,from:number,y=0):Part{
  const r=random(seed),main=new Pen(m),hair=new Pen(m)
@@ -163,52 +163,52 @@ export function daisy(m:Matrix,start=0,opts:{roots?:boolean}={}):Part[]{
  return [...out,...daisyHead(m,at(main,1),31,-8,.9,start+.85)]
 }
 
-function lipped(pen:Pen,fine:Pen,base:Matrix,a:number,s:number){
- // Two-lipped flower of the mint family, shared by catmint and salvia.
- const local=times(base,times(place(0,0,s,a),[1,0,0,1,0,0]))
- pen.m=fine.m=local
- pen.M(-1.2,0).C(-1.6,-4,-3.6,-6,-3.8,-8.6).C(-2,-11,.6,-10.8,1,-8.4).C(3.4,-8.8,4.8,-7.4,4,-5.6).C(2.8,-4.6,1.4,-3.4,1.2,0).Z()
- fine.M(-.6,-1).Q(-1,-5,-2.2,-8).M(.4,-1).Q(.6,-4,2.4,-6.4)
+// Ornamental grasses share a base of long arching blades.
+function blades(m:Matrix,seed:number,n:number,long:number,wide:number,spread:number,bend:number,from:number):Part[]{
+ const r=random(seed)
+ return range(n).map(i=>{
+  const j=(i*5)%n,u=j/(n-1)*2-1
+  return leaf(m,[u*7,-1],u*spread+r(-4,4),long*r(.78,1.08)*(1-Math.abs(u)*.12),wide,{bend:u*bend+r(-6,6),shape:.6,veins:0,hatch:9,fold:u<0?-1:1},from+i*.03,.6)
+ })
 }
-export function catmint(m:Matrix,start=0,opts:{roots?:boolean}={}):Part[]{
- const r=random(21),out:Part[]=[]
- if(opts.roots!==false)out.push(roots(m,17,9,32,68,start+.05))
- const stems=([[-58,-96],[56,-104],[-32,-126],[34,-132],[2,-142]] as Pt[]).map(([x,y],i)=>({i,axis:[[x*.06,0],[x*.12,y*.82],[x,y*.94]] as Axis}))
- stems.forEach(({axis,i})=>{
-  const t0=start+.25+i*.13
-  out.push(stem(m,axis,1.35,.8,t0,.7))
-  for(const [j,t] of [.1,.24,.38,.51].entries())for(const s of [-1,1])
-   out.push(leaf(m,at(axis,t),heading(axis,t)+s*(62-j*5),25-j*3.5,7.4-j,{bend:s*16,shape:.58,tooth:.2,teeth:6,veins:4,hatch:5,fold:s},t0+.2+j*.08))
-  for(const [q,t] of [.56,.68,.79,.88,.95,1].entries()){
-   const flowers=new Pen,fine=new Pen,base=times(m,place(...at(axis,t),1-q*.1,heading(axis,t)))
-   for(const a of [-92,92,-52,52,0])if(a||q===5)lipped(flowers,fine,base,a+r(-9,9),a?1:.8)
-   out.push(part('grow',t0+.5+q*.07,.42,[[flowers,'ink',.8],[fine,'fine']],apply(m,at(axis,t))))
+export function miscanthus(m:Matrix,start=0,opts:{roots?:boolean}={}):Part[]{
+ const out:Part[]=[]
+ if(opts.roots!==false)out.push(roots(m,14,9,32,62,start+.05))
+ out.push(...blades(m,5,16,118,2.5,44,70,start+.2))
+ const stems=([[-46,-122],[48,-116],[-22,-142],[25,-138],[2,-154]] as Pt[]).map(([x,y]):Axis=>[[x*.08,0],[x*.3,y*.6],[x,y]])
+ stems.forEach((axis,i)=>{
+  const t0=start+.4+i*.12,ink=new Pen(m),fine=new Pen(m),r=random(30+i)
+  out.push(stem(m,axis,1.2,.7,t0,.7,false))
+  // Open plume: slim fingers fan out from the top of the stem and droop at the tips.
+  const lean=Math.sign(axis[2][0])||1
+  for(const [k,a] of [-20,24,-15,18,-9,11,0].entries()){
+   const base=at(axis,.7+k*.045),dir=heading(axis,1)+a,l=r(30,35)-k*1.6
+   const finger:Axis=[base,toward(base,dir,l*.55),toward(toward(base,dir,l*.55),dir+a*.5+lean*16,l*.45)]
+   ink.smooth([base,...range(4).map(k=>offset(finger,.25+k*.2,-1.5)),finger[2],...range(4).map(k=>offset(finger,.85-k*.2,1.5))],true)
+   for(const n of range(9))for(const s of [-1,1]){const t=.14+n*.1,q=at(finger,t);fine.M(...q).L(...toward(q,heading(finger,t)+s*26,5))}
   }
+  out.push(part('grow',t0+.55,.5,[[ink,'ink',.6],[fine,'fine',.45]],apply(m,at(axis,.7)),8))
  })
  return out
 }
-export function salvia(m:Matrix,start=0,opts:{roots?:boolean}={}):Part[]{
+export function pennisetum(m:Matrix,start=0,opts:{roots?:boolean}={}):Part[]{
  const out:Part[]=[]
- if(opts.roots!==false)out.push(roots(m,29,8,34,60,start+.05))
- for(const [i,[a,l,b]] of ([[-66,56,34],[64,58,-34],[-38,60,-22],[40,56,24]] as Pt3[]).entries())
-  out.push(leaf(m,[0,-1],a,l,10,{bend:b,shape:.72,tooth:.12,teeth:11,veins:8,hatch:12,fold:a<0?-1:1},start+.35+i*.07,.6))
- for(const [i,axis] of ([[[-2,0],[-13,-64],[-32,-124]],[[2,0],[14,-60],[34,-116]],[[0,0],[2,-80],[-1,-150]]] as Axis[]).entries()){
-  const t0=start+.3+i*.15
-  out.push(stem(m,axis,1.7,1,t0,.7))
-  for(const [j,t] of [.2,.35].entries())for(const s of [-1,1])
-   out.push(leaf(m,at(axis,t),heading(axis,t)+s*(50-j*6),30-j*8,6.4-j*1.4,{bend:s*12,shape:.72,tooth:.12,teeth:8,veins:5,hatch:6,fold:s},t0+.3+j*.1))
-  // Tight upright spike with dark bracts between the flowers.
-  for(let q=0;q<11;q++){
-   const t=.47+q*.05,k=1.02-q*.062,base=times(m,place(...at(axis,t),k,heading(axis,t)))
-   const flowers=new Pen,fine=new Pen,bracts=new Pen(base)
-   for(const s of [-1,1])bracts.M(0,1).C(s*3,2,s*7,0,s*7.4,-4.4).C(s*4,-3.4,s*1.4,-2.4,0,-1).Z()
-   if(q<9)for(const a of [-60,60,-28,28])lipped(flowers,fine,base,a,.92)
-   out.push(part('grow',t0+.45+q*.05,.4,[[flowers,'ink',.8],[fine,'fine'],[bracts,'solid']],apply(m,at(axis,t))))
+ if(opts.roots!==false)out.push(roots(m,23,9,32,66,start+.05))
+ out.push(...blades(m,9,19,84,1.9,62,82,start+.2))
+ const stems=([[-66,-84],[68,-80],[-41,-112],[44,-108],[-14,-130],[17,-126]] as Pt[]).map(([x,y]):Axis=>[[x*.07,0],[x*.2,y*.84],[x,y]])
+ stems.forEach((axis,i)=>{
+  const t0=start+.4+i*.1,ink=new Pen(m),fine=new Pen(m),from=.66,step=(1-from)/15
+  out.push(stem(m,axis,1,.7,t0,.7,false))
+  // Bottlebrush: a dense soft cylinder with bristles past its outline.
+  const width=(k:number)=>5.4*Math.sin(Math.PI*(.1+k*.84))**.6
+  const side=(s:number)=>range(8).map(k=>offset(axis,from+k/7*(1-from),s*width(k/7)))
+  ink.smooth([...side(-1),toward(axis[2],heading(axis,1),4),...side(1).reverse()],true)
+  for(const k of range(16)){
+   const t=from+k*step,q=at(axis,t),h=heading(axis,t),w=width(k/15)
+   for(const s of [-1,1])fine.M(...q).L(...toward(q,h+s*38,w*1.5)).M(...offset(axis,t,s*w*.7)).L(...toward(offset(axis,t,s*w*.7),h+s*30,w*1.35))
   }
-  const tip=new Pen(times(m,place(...at(axis,1),1,heading(axis,1))))
-  tip.M(0,2).Q(-4,-2,0,-9).Q(4,-2,0,2).Z()
-  out.push(part('grow',t0+1,.3,[[tip,'solid']],apply(m,at(axis,1))))
- }
+  out.push(part('grow',t0+.55,.5,[[ink,'ink',.6],[fine,'fine',.5]],apply(m,at(axis,from)),10))
+ })
  return out
 }
 

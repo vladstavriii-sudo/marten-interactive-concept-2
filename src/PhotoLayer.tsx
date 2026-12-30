@@ -24,7 +24,7 @@ function Overlay({kind,active}:{kind:'area'|'measure';active:boolean}){
   return ()=>observer.disconnect()
  },[ref])
  return <svg ref={ref} className="planting-area scene-image garden-image garden-layer planting-area-scene" viewBox="0 0 480 318.6" preserveAspectRatio="none" aria-hidden="true" style={{display:'none'}}>
- <defs>{clips.filter(c=>(c.id==='plot')===(kind==='measure')).map(c=><clipPath key={c.id} id={c.id}><path d={c.d}/></clipPath>)}</defs>
+ <defs>{clips.filter(c=>(c.id==='plot')===(kind==='measure')).map(c=><clipPath key={c.id} id={c.id} clipPath={c.clip&&`url(#${c.clip})`}><path d={c.d}/></clipPath>)}</defs>
  <g className="parts"><Drawing parts={kind==='area'?areaParts:measureParts}/></g>
  {kind==='measure'&&<g className={'photo-tags'+(active?' active':'')}>{tags.map(t=><text key={t.text} className={t.big?'big':''} style={{transitionDelay:active?t.at+'s':'0s'}} transform={`translate(${t.x} ${t.y}) rotate(${t.rotate??0})`} dy=".34em">{t.text}</text>)}</g>}
  </svg>
